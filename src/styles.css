@@ -293,3 +293,12 @@ html[dir="rtl"] .toast{transform:translateX(50%)}
   .content{overflow-x:hidden}
 }
 .pt .pn{overflow:hidden}
+/* multi-cycle import: sprint chips */
+.found.sps{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
+.found button{background:#F6F8FB;border:1.5px solid transparent;border-radius:8px;padding:8px 10px;cursor:pointer;font:inherit;color:var(--navy)}
+.found button.on{border-color:var(--blue,#1E63C8);background:#EAF2FD}
+.found button b{font-size:14px}
+.cyl{display:grid;gap:8px}
+.cyl div{display:flex;gap:10px;align-items:center;background:#F6F8FB;border-radius:8px;padding:8px 10px;font-size:13px}
+.cyl div.on{background:#EAF2FD;outline:1.5px solid #1E63C8}
+.cyl b{color:var(--navy)}

@@ -91,26 +91,42 @@ const Store={
 /* ================= state & calculations ================= */
 let S=null;                     // app data
 const VIEWS={},BIND={};
-const UI={view:"dashboard",sprint:null,open:{},docF:{section:"",type:"",focal:"",status:"",q:""},planF:{status:"",dep:""},rep:{type:"sprint",sprint:null},imp:null,menu:false};
+const UI={view:"dashboard",cycle:null,sprint:null,open:{},docF:{section:"",type:"",focal:"",status:"",q:""},planF:{status:"",dep:""},rep:{type:"sprint",sprint:null},imp:null,menu:false};
 let saveTimer=null;
 function persist(msg){clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{try{await Store.save(S);toast(msg||t("Saved"))}catch(e){toast(t("Could not save: ")+fbMsg(e))}},350)}
 function log(text,kind){S.log=S.log||[];S.log.unshift({at:new Date().toISOString(),by:Store.user&&Store.user.email||"",text,kind:kind||"info"});S.log=S.log.slice(0,300)}
 
-const sprints=()=>S.cycle.sprints;
-function defaultSprint(){const d=today();const sp=sprints();for(const s of sp){if(d<=s.due)return s.n}return sp[sp.length-1].n}
+/* ---- cycles: S.cycles[] = {id,no,name,title,start,end,division,gm,focal,sprints,goals,progress} ---- */
+const latestCycle=()=>S.cycles.reduce((a,c)=>!a||c.no>a.no?c:a,null);
+const C=()=>S.cycles.find(c=>c.id===UI.cycle)||latestCycle();
+const isLatest=()=>C()===latestCycle();
+const cyclesDesc=()=>S.cycles.slice().sort((a,b)=>b.no-a.no);
+function migrate(d){
+  if(!d)return d;
+  if(!d.cycles){const c=Object.assign({},d.cycle||{});const m=String(c.name||"").match(/\d+/);c.no=m?+m[0]:8;c.id="c"+c.no;c.goals=d.goals||[];c.progress=d.progress||{};
+    d={version:2,cycles:[c],docs:d.docs||[],log:d.log||[],updated:d.updated};}
+  d.cycles.forEach(c=>{c.goals=c.goals||[];c.progress=c.progress||{};c.sprints=c.sprints||[];if(!c.id)c.id="c"+c.no});
+  return d;
+}
+const sprints=()=>C().sprints;
+function defaultSprint(){const sp=sprints();if(!sp.length)return 1;
+  if(isLatest()){const d=today();if(d<=sp[sp.length-1].due&&d>=sp[0].start){for(const s of sp){if(d<=s.due)return s.n}}}
+  const withData=sp.filter(s=>sprintHasData(s.n));if(withData.length)return withData[withData.length-1].n;
+  const d=today();for(const s of sp){if(d<=s.due)return s.n}return sp[sp.length-1].n}
+function viewCycle(id){UI.cycle=id;UI.sprint=defaultSprint();UI.rep.sprint=null;UI.open={};}
 const target=n=>n/sprints().length*100;
-function pv(n,taskId){const p=S.progress[n]&&S.progress[n][taskId];return p||{v:0,j:""}}
+function pv(n,taskId){const p=C().progress[n]&&C().progress[n][taskId];return p||{v:0,j:""}}
 function goalAvg(g,n){const vals=g.tasks.map(tk=>pv(n,tk.id).v).filter(v=>v!=null);if(!vals.length)return null;return vals.reduce((a,b)=>a+b,0)/vals.length}
-function cycleAvg(n){const a=S.goals.map(g=>goalAvg(g,n)).filter(v=>v!=null);return a.length?a.reduce((x,y)=>x+y,0)/a.length:0}
+function cycleAvg(n){const a=C().goals.map(g=>goalAvg(g,n)).filter(v=>v!=null);return a.length?a.reduce((x,y)=>x+y,0)/a.length:0}
 function status(v,n){if(v==null)return "gray";if(v>=99.95)return "done";const tg=target(n);if(v>=tg-0.5)return "ok";if(v>=tg-10.5)return "warn";return "bad"}
 const SLBL={done:"Completed",ok:"On Track",warn:"At Risk",bad:"Delayed",gray:"No data"};
 const SCOL={done:"#2E9E44",ok:"#1E63C8",warn:"#E8821E",bad:"#D23B2E",gray:"#9AA6BA"};
 const stPill=s=>`<span class="st ${s}">${s==="done"?"✓":'<span class="dot"></span>'} ${t(SLBL[s])}</span>`;
 const depCls=d=>/External/i.test(d)?"ext":(/SCM/i.test(d)?"scm":"");
-const sprintHasData=n=>!!S.progress[n]&&Object.keys(S.progress[n]).length>0;
+const sprintHasData=n=>!!C().progress[n]&&Object.keys(C().progress[n]).length>0;
 // Each goal's tasks are spread over the sprints (6 tasks = one per sprint). A task is due by its sprint.
 function dueSprint(taskId){const f=findTask(taskId);if(!f.g)return 1;const m=f.g.tasks.length,N=sprints().length,i=f.g.tasks.indexOf(f.tk);return Math.min(N,Math.ceil((i+1)*N/m))}
-const needsJust=(n,taskId)=>{const p=pv(n,taskId);return p.v!=null&&p.v<100&&dueSprint(taskId)<=n&&!String(p.j||"").trim()};
+const needsJust=(n,taskId)=>{if(!sprintHasData(n))return false;const p=pv(n,taskId);return p.v!=null&&p.v<100&&dueSprint(taskId)<=n&&!String(p.j||"").trim()};
 function goalIcon(g){const s=g.title.toLowerCase();if(/reservoir/.test(s))return "tank";if(/gis/.test(s))return "pin";if(/climate/.test(s))return "leaf";if(/filter|variation/.test(s))return "filter";if(/register/.test(s))return "layers";if(/water|wastewater|nrw|wellfield/.test(s))return "drop";return "target"}
 const sections=()=>{const order=["Asset Planning","Asset Engineering","Asset Performance","RDI","SMAC"];const ex=[...new Set(S.docs.map(d=>d.section))];return order.filter(x=>ex.includes(x)).concat(ex.filter(x=>!order.includes(x)))};
 const uniq=k=>[...new Set(S.docs.map(d=>d[k]).filter(Boolean))].sort();
@@ -126,7 +142,7 @@ function render(){
   const v=UI.view, big=v==="dashboard";
   const n=UI.sprint, sp=sprints().find(s=>s.n===n);
   const initials=(Store.user.email||"U").slice(0,2).toUpperCase();
-  const sprintSel=`<label class="pick">${ic("cal")}<span>${esc(S.cycle.name)} ·</span><select id="pickSprint" aria-label="${t("Sprint")}">${sprints().map(s=>`<option value="${s.n}" ${s.n===n?"selected":""}>${t("Sprint")} ${s.n}</option>`).join("")}</select></label>`;
+  const sprintSel=`<label class="pick">${ic("layers")}<select id="pickCycle" aria-label="${t("Cycle")}">${cyclesDesc().map(c=>`<option value="${c.id}" ${c===C()?"selected":""}>${esc(c.name)}${c===latestCycle()?" · "+t("latest"):""}</option>`).join("")}</select></label><label class="pick">${ic("cal")}<select id="pickSprint" aria-label="${t("Sprint")}">${sprints().map(s=>`<option value="${s.n}" ${s.n===n?"selected":""}>${t("Sprint")} ${s.n}</option>`).join("")}</select></label>`;
   $("#root").innerHTML=`<div class="app ${UI.menu?"menu-open":""}">
   <aside class="side"><div class="brand">${LOGO(44)}<b>Business<br>Performance<br>Platform</b></div>
    ${NAV.map(x=>x?`<a class="nav ${x[0]===v?"on":""}" href="#${x[0]}">${ic(x[1],19)}${t(x[2])}</a>`:"<hr>").join("")}
@@ -136,7 +152,7 @@ function render(){
    <div class="banner ${big?"":"sm"}">
     <button class="ibtn menu-btn" id="menuBtn" aria-label="Menu">${ic("menu",20)}</button>
     <div style="min-width:0">${big?`<div class="hi">${t(greet())}, ${esc(nameOf(Store.user.email))}</div>`:""}<h1>${t(TITLES[v])}</h1>
-     <div class="meta">${esc(S.cycle.name)} &nbsp;|&nbsp; ${big?t("12-Week Plan"):`${t("Sprint")} ${n} · <span class="ltr">${esc(shortPeriod(sp))}</span>`}</div></div>
+     <div class="meta">${esc(C().name)} &nbsp;|&nbsp; ${big?t("12-Week Plan"):`${t("Sprint")} ${n} · <span class="ltr">${esc(shortPeriod(sp))}</span>`}</div></div>
     <div class="right"><div class="icons">
       <button class="ibtn lang" id="langBtn" title="${lang==="en"?"العربية":"English"}">${ic("globe",17)}${lang==="en"?"عربي":"EN"}</button>
       <button class="ibtn" id="bellBtn" title="${t("Needs attention")}">${ic("bell",19)}${alerts().length?"<em></em>":""}</button>
@@ -144,14 +160,14 @@ function render(){
       <span class="avatar" title="${esc(Store.user.email)}">${esc(initials)}</span></div>
       <div class="picks">${sprintSel}<span class="pick ltr">${esc(rangeTxt())}</span></div></div>
    </div>
-   <div class="content" id="view">${VIEWS[v]()}</div>
+   <div class="content" id="view">${!isLatest()&&v!=="docs"?`<div class="note warn" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${t("You are viewing an earlier cycle:")} <b>${esc(C().name)}</b><span class="sp" style="flex:1"></span><button class="btn sm" id="toLatest">${t("Back to")} ${esc(latestCycle().name)}</button></div>`:""}${VIEWS[v]()}</div>
   </div></div>`;
   bindShell();BIND[v]&&BIND[v]();
 }
 function greet(){const h=new Date().getHours();return h<12?"Good Morning":(h<17?"Good Afternoon":"Good Evening")}
 function nameOf(e){const n=(e||"").split("@")[0].replace(/[._]/g," ");return n.replace(/\b\w/g,c=>c.toUpperCase())}
 function fmtDate(iso){const d=new Date(iso+"T00:00:00");return d.toLocaleDateString("en-GB",{day:"numeric",month:"short"})}
-function rangeTxt(){return fmtDate(S.cycle.start)+" – "+fmtDate(S.cycle.end)+" "+S.cycle.end.slice(0,4)}
+function rangeTxt(){return fmtDate(C().start)+" – "+fmtDate(C().end)+" "+C().end.slice(0,4)}
 function shortPeriod(sp){return sp?fmtDate(sp.start)+" – "+fmtDate(sp.end)+" "+sp.end.slice(0,4):""}
 function bindShell(){
   $("#langBtn").onclick=()=>{lang=lang==="en"?"ar":"en";try{localStorage.setItem("bpp.lang",lang)}catch(e){}T.set(lang);render()};
@@ -159,12 +175,14 @@ function bindShell(){
   $("#bellBtn").onclick=()=>showAlerts();
   $("#menuBtn").onclick=()=>{UI.menu=!UI.menu;render()};
   $("#pickSprint").onchange=e=>{UI.sprint=+e.target.value;render()};
+  $("#pickCycle").onchange=e=>{viewCycle(e.target.value);render()};
   document.querySelectorAll(".nav").forEach(a=>a.addEventListener("click",()=>{UI.menu=false}));
+  const tl=$("#toLatest");if(tl)tl.onclick=()=>{viewCycle(latestCycle().id);render()};
 }
 function alerts(){
-  const n=UI.sprint,out=[];
-  S.goals.forEach(g=>{g.tasks.forEach((tk,i)=>{if(needsJust(n,tk.id))out.push({k:"warn",text:`${g.no}.${i+1} ${tk.title} — ${t("justification missing")}`,goal:g.id})})});
-  const sp=sprints().find(s=>s.n===n);const days=Math.round((new Date(sp.due)-new Date(today()))/864e5);
+  const n=UI.sprint,out=[];if(!S.cycles.length||!sprints().length)return out;
+  C().goals.forEach(g=>{g.tasks.forEach((tk,i)=>{if(needsJust(n,tk.id))out.push({k:"warn",text:`${g.no}.${i+1} ${tk.title} — ${t("justification missing")}`,goal:g.id})})});
+  const sp=sprints().find(s=>s.n===n)||{};const days=Math.round((new Date(sp.due)-new Date(today()))/864e5);
   if(days>=0&&days<=7)out.unshift({k:"due",text:`${t("Sprint")} ${n} ${t("report due")} ${sp.deadline} (${days} ${t("days")})`});
   const outd=S.docs.filter(d=>d.status!=="Updated").length;if(outd)out.push({k:"doc",text:`${outd} ${t("PAM documents outdated")}`});
   return out;
@@ -202,7 +220,7 @@ function donut(segs,center,label,size=150){
 
 VIEWS.dashboard=()=>{
   const n=UI.sprint,cur=cycleAvg(n),tg=target(n);
-  const st={done:0,ok:0,warn:0,bad:0,gray:0};S.goals.forEach(g=>st[status(goalAvg(g,n),n)]++);
+  const st={done:0,ok:0,warn:0,bad:0,gray:0};C().goals.forEach(g=>st[status(goalAvg(g,n),n)]++);
   const onTrack=st.done+st.ok;
   const upd=S.docs.filter(d=>d.status==="Updated").length,tot=S.docs.length;
   const sp=sprints().find(s=>s.n===n);
@@ -210,12 +228,12 @@ VIEWS.dashboard=()=>{
   const k=(icon,lab,val,sub,cls)=>`<div class="card kc"><span class="ki">${ic(icon,54)}</span><div style="min-width:0"><div class="lab">${lab}</div><div class="val num">${val}</div><div class="sub ${cls||""}">${sub}</div></div></div>`;
   const kpis=`<div class="grid g4">
    ${k("target",t("Overall Progress"),fmt(cur),`${diff>=-0.05?"▲":"▼"} ${Math.abs(diff).toFixed(1)} ${t("pts vs. target")} ${fmt(tg)}`,diff>=-0.05?"up":"down")}
-   ${k("layers",t("Projects"),S.goals.length,`${onTrack} ${t("On Track")} | ${st.bad} ${t("Delayed")} | ${st.warn} ${t("At Risk")}`)}
+   ${k("layers",t("Projects"),C().goals.length,`${onTrack} ${t("On Track")} | ${st.bad} ${t("Delayed")} | ${st.warn} ${t("At Risk")}`)}
    ${k("docs",t("PAM Documents"),tot,`${upd} ${t("Updated")} | ${tot-upd} ${t("Outdated")}`)}
    ${k("cal",t("Next Submission"),`<span style="font-size:24px">${esc(sp.deadline.replace(/ \d{4}$/,""))}</span>`,`${t("Sprint")} ${n} ${t("report")} · CEO ${esc(sp.ceo)}`)}</div>`;
   // task breakdown
-  const cnt={done:0,prog:0,ns:0,na:0};S.goals.forEach(g=>g.tasks.forEach(tk=>{const v=pv(n,tk.id).v;if(v==null)cnt.na++;else if(v>=100)cnt.done++;else if(v>0)cnt.prog++;else cnt.ns++}));
-  const cyc=`<div class="card"><h3>${esc(S.cycle.name)} – ${t("Progress")}<span class="aside">${t("Sprint")} ${n}</span></h3><div class="donutrow">${donut([["#2E9E44",cnt.done],["#3D86E6",cnt.prog],["#E8821E",cnt.ns],["#9AA6BA",cnt.na]],fmt(cur),t("Overall"))}
+  const cnt={done:0,prog:0,ns:0,na:0};C().goals.forEach(g=>g.tasks.forEach(tk=>{const v=pv(n,tk.id).v;if(v==null)cnt.na++;else if(v>=100)cnt.done++;else if(v>0)cnt.prog++;else cnt.ns++}));
+  const cyc=`<div class="card"><h3>${esc(C().name)} – ${t("Progress")}<span class="aside">${t("Sprint")} ${n}</span></h3><div class="donutrow">${donut([["#2E9E44",cnt.done],["#3D86E6",cnt.prog],["#E8821E",cnt.ns],["#9AA6BA",cnt.na]],fmt(cur),t("Overall"))}
     <div class="lg"><div><i style="background:#2E9E44"></i>${t("Completed tasks")}<b class="num">${cnt.done}</b></div><div><i style="background:#3D86E6"></i>${t("In progress")}<b class="num">${cnt.prog}</b></div><div><i style="background:#E8821E"></i>${t("Not started")}<b class="num">${cnt.ns}</b></div><div><i style="background:#9AA6BA"></i>${t("Not applicable")}<b class="num">${cnt.na}</b></div></div></div></div>`;
   const N=sprints().length,curIdx=sprints().findIndex(s=>s.n===n);
   const chev=`<div class="card"><h3>${t("Sprint Timeline")} (${N} ${t("Sprints")} – ${N*2} ${t("Weeks")})</h3><div class="chev"><span class="flag" style="left:${lang==="ar"?100-((curIdx+.5)/N)*100:((curIdx+.5)/N)*100}%">${t("Selected Sprint")}</span>
@@ -225,11 +243,11 @@ VIEWS.dashboard=()=>{
   const docd=`<div class="card"><h3>${t("PAM Documentation Status")}</h3><div class="donutrow">${donut([["#2E9E44",upd],["#E8821E",tot-upd]],Math.round(upd/(tot||1)*100)+"%",t("Updated"))}
     <div class="lg"><div><i style="background:#2E9E44"></i>${t("Updated")}<b class="num">${upd}</b></div><div><i style="background:#E8821E"></i>${t("Outdated")}<b class="num">${tot-upd}</b></div></div></div></div>`;
   const prev=n>1?n-1:null;
-  const rows=S.goals.map(g=>{const v=goalAvg(g,n),s=status(v,n),d=prev?(v||0)-(goalAvg(g,prev)||0):0;
+  const rows=C().goals.map(g=>{const v=goalAvg(g,n),s=status(v,n),d=prev?(v||0)-(goalAvg(g,prev)||0):0;
     const tr=!prev?"":(d>8?`<span style="color:#2E9E44">↗</span>`:(d>0.05?`<span style="color:#56627A">→</span>`:(v>=99.95?`<span style="color:#2E9E44">✓</span>`:`<span style="color:#D23B2E">↘</span>`)));
     return {g,v,s,html:`<tr class="click" data-goal="${g.id}"><td style="color:var(--navy)">${ic(goalIcon(g),18)}</td><td title="${esc(g.title)}"><span class="pn">${g.no}. ${esc(g.title)}</span></td><td><div class="pbx"><span class="bar"><i style="width:${v||0}%;background:${SCOL[s]}"></i></span><b class="num">${fmt(v)}</b></div></td><td>${stPill(s)}</td><td style="font-size:17px;text-align:center">${tr}</td></tr>`}});
   const order={bad:0,warn:1,ok:2,done:3,gray:4};rows.sort((a,b)=>order[a.s]-order[b.s]||(a.v||0)-(b.v||0));
-  const ptab=`<div class="card"><h3>${t("Projects Status")} (${S.goals.length})<span class="aside">${t("Sprint")} ${n}${prev?` · ${t("trend vs. Sprint")} ${prev}`:""}</span></h3><div class="scrolly"><table class="pt"><colgroup><col style="width:30px"><col><col style="width:136px"><col style="width:108px"><col style="width:40px"></colgroup><thead><tr><th></th><th>${t("Project")}</th><th>${t("Progress")}</th><th>${t("Status")}</th><th>${t("Trend")}</th></tr></thead><tbody>${rows.map(r=>r.html).join("")}</tbody></table></div>
+  const ptab=`<div class="card"><h3>${t("Projects Status")} (${C().goals.length})<span class="aside">${t("Sprint")} ${n}${prev?` · ${t("trend vs. Sprint")} ${prev}`:""}</span></h3><div class="scrolly"><table class="pt"><colgroup><col style="width:30px"><col><col style="width:136px"><col style="width:108px"><col style="width:40px"></colgroup><thead><tr><th></th><th>${t("Project")}</th><th>${t("Progress")}</th><th>${t("Status")}</th><th>${t("Trend")}</th></tr></thead><tbody>${rows.map(r=>r.html).join("")}</tbody></table></div>
     <a class="btn sm" href="#plan" style="margin-top:12px;border:0;padding-inline-start:0">${t("View all projects")} →</a></div>`;
   const types={};S.docs.forEach(d=>{types[d.type]=types[d.type]||{n:0,o:0};types[d.type].n++;if(d.status!=="Updated")types[d.type].o++});
   const TI={Format:"docs",Procedure:"layers",Guideline:"pin",Manual:"rep",Specification:"set",Policy:"shield"};
@@ -252,8 +270,8 @@ VIEWS.dashboard=()=>{
   const wnI='<svg width="18" height="18" viewBox="0 0 20 20"><path d="M10 2l8.5 15h-17z" fill="#E8821E"/><path d="M10 8v4.2M10 14.5v.2" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>';
   const inI=`<span style="color:#1E63C8">${ic("edit",18)}</span>`;
   let ups=(S.log||[]).slice(0,5).map(l=>({i:l.kind==="warn"?wnI:(l.kind==="ok"?okI:inI),text:l.text,when:new Date(l.at).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}));
-  if(ups.length<5){const extra=[];S.goals.forEach(g=>g.tasks.forEach((tk,i)=>{const p=pv(n,tk.id);if(p.j)extra.push({i:wnI,text:`${g.no}.${i+1} ${tk.title}: ${p.j}`,when:`${t("Sprint")} ${n}`})}));
-    S.goals.forEach(g=>{if((goalAvg(g,n)||0)>=99.95)extra.push({i:okI,text:`${g.title} – ${t("completed")}`,when:`${t("Sprint")} ${n}`})});ups=ups.concat(extra).slice(0,5)}
+  if(ups.length<5){const extra=[];C().goals.forEach(g=>g.tasks.forEach((tk,i)=>{const p=pv(n,tk.id);if(p.j)extra.push({i:wnI,text:`${g.no}.${i+1} ${tk.title}: ${p.j}`,when:`${t("Sprint")} ${n}`})}));
+    C().goals.forEach(g=>{if((goalAvg(g,n)||0)>=99.95)extra.push({i:okI,text:`${g.title} – ${t("completed")}`,when:`${t("Sprint")} ${n}`})});ups=ups.concat(extra).slice(0,5)}
   const ru=`<div class="card"><h3>${t("Recent Updates")}</h3><div class="upd">${ups.length?ups.map(u=>`<div>${u.i}<span>${esc(u.text)}</span><small>${esc(u.when)}</small></div>`).join(""):`<div class="empty">${t("No updates yet.")}</div>`}</div></div>`;
   const qa=`<div class="card"><h3>${t("Quick Actions")}</h3><div class="qa">
     <button data-qa="add">${ic("plus",26)}${t("Add Project")}</button><button data-qa="plan">${ic("layers",26)}${t("Update Progress")}</button>
@@ -273,13 +291,13 @@ VIEWS.plan=()=>{
   const n=UI.sprint,tg=target(n);
   const tabs=sprints().map(s=>{const has=sprintHasData(s.n);return `<button class="tab ${s.n===n?"on":""}" data-sp="${s.n}"><b>${t("Sprint")} ${s.n}</b><small class="ltr">${esc(fmtDate(s.start))} – ${esc(fmtDate(s.end))}</small><small class="${has?"ok":""}">${has?fmt(cycleAvg(s.n)):t("No data yet")}</small></button>`}).join("");
   const F=UI.planF;
-  const deps=[...new Set(S.goals.map(g=>g.dep))];
-  let list=S.goals.filter(g=>(!F.dep||g.dep===F.dep)&&(!F.status||status(goalAvg(g,n),n)===F.status));
-  const missing=S.goals.reduce((a,g)=>a+g.tasks.filter(tk=>needsJust(n,tk.id)).length,0);
+  const deps=[...new Set(C().goals.map(g=>g.dep))];
+  let list=C().goals.filter(g=>(!F.dep||g.dep===F.dep)&&(!F.status||status(goalAvg(g,n),n)===F.status));
+  const missing=C().goals.reduce((a,g)=>a+g.tasks.filter(tk=>needsJust(n,tk.id)).length,0);
   const tools=`<div class="card" style="padding:12px 14px"><div class="toolbar">
     <label class="filt"><span>${t("Status")}</span><select id="fSt"><option value="">${t("All")}</option>${["done","ok","warn","bad"].map(s=>`<option value="${s}" ${F.status===s?"selected":""}>${t(SLBL[s])}</option>`).join("")}</select></label>
     <label class="filt"><span>${t("Dependency")}</span><select id="fDep"><option value="">${t("All")}</option>${deps.map(d=>`<option ${F.dep===d?"selected":""}>${esc(d)}</option>`).join("")}</select></label>
-    <span style="font-size:12.5px;color:var(--mut)">${S.goals.length} ${t("projects")} · ${S.goals.reduce((a,g)=>a+g.tasks.length,0)} ${t("tasks")} · ${t("target this sprint")} ${fmt(tg)}</span>
+    <span style="font-size:12.5px;color:var(--mut)">${C().goals.length} ${t("projects")} · ${C().goals.reduce((a,g)=>a+g.tasks.length,0)} ${t("tasks")} · ${t("target this sprint")} ${fmt(tg)}</span>
     <span class="sp"></span>
     ${n>1?`<button class="btn" id="copyPrev">${t("Copy from Sprint")} ${n-1}</button>`:""}
     <button class="btn" id="addGoal">${ic("plus",16)} ${t("Add project")}</button>
@@ -305,9 +323,9 @@ BIND.plan=()=>{
   $("#fSt").onchange=e=>{UI.planF.status=e.target.value;render()};
   $("#fDep").onchange=e=>{UI.planF.dep=e.target.value;render()};
   $("#addGoal").onclick=()=>editGoal(null);
-  const cp=$("#copyPrev");if(cp)cp.onclick=()=>confirmBox(t("Copy all progress and justifications from Sprint")+" "+(n-1)+" "+t("into Sprint")+" "+n+"? "+t("Current values in this sprint will be replaced."),()=>{S.progress[n]=clone(S.progress[n-1]||{});log(`${t("Sprint")} ${n}: ${t("copied from Sprint")} ${n-1}`);persist();render()});
+  const cp=$("#copyPrev");if(cp)cp.onclick=()=>confirmBox(t("Copy all progress and justifications from Sprint")+" "+(n-1)+" "+t("into Sprint")+" "+n+"? "+t("Current values in this sprint will be replaced."),()=>{C().progress[n]=clone(C().progress[n-1]||{});log(`${t("Sprint")} ${n}: ${t("copied from Sprint")} ${n-1}`);persist();render()});
   document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>editGoal(b.dataset.edit));
-  const setP=(id,patch,msg)=>{S.progress[n]=S.progress[n]||{};S.progress[n][id]=Object.assign({v:0,j:""},S.progress[n][id],patch);persist(msg)};
+  const setP=(id,patch,msg)=>{C().progress[n]=C().progress[n]||{};C().progress[n][id]=Object.assign({v:0,j:""},C().progress[n][id],patch);persist(msg)};
   document.querySelectorAll("[data-pct]").forEach(inp=>inp.onchange=()=>{
     const raw=inp.value.trim();let v;if(raw==="-"||raw==="–"||raw.toLowerCase()==="n/a")v=null;else{v=parseFloat(raw.replace("%",""));if(isNaN(v)){toast(t("Enter a number from 0 to 100, or - for not applicable."));inp.value=pv(n,inp.dataset.pct).v??"-";return}v=Math.max(0,Math.min(100,v))}
     const old=pv(n,inp.dataset.pct).v;const tk=findTask(inp.dataset.pct);setP(inp.dataset.pct,{v});
@@ -315,9 +333,9 @@ BIND.plan=()=>{
   document.querySelectorAll("[data-just]").forEach(tx=>{tx.onchange=()=>{const tk=findTask(tx.dataset.just);setP(tx.dataset.just,{j:tx.value.trim()});if(tx.value.trim())log(`${tk.label} ${t("justification")}: ${tx.value.trim()}`,"warn");render()};
     tx.style.height="auto";tx.style.height=Math.max(38,tx.scrollHeight+2)+"px";tx.oninput=()=>{tx.style.height="auto";tx.style.height=tx.scrollHeight+2+"px"}});
 };
-function findTask(id){for(const g of S.goals){const i=g.tasks.findIndex(x=>x.id===id);if(i>=0)return {g,tk:g.tasks[i],label:`${g.no}.${i+1}`}}return {label:id}}
+function findTask(id){for(const g of C().goals){const i=g.tasks.findIndex(x=>x.id===id);if(i>=0)return {g,tk:g.tasks[i],label:`${g.no}.${i+1}`}}return {label:id}}
 function editGoal(id){
-  const g=id?S.goals.find(x=>x.id===id):{id:"g"+Date.now(),no:Math.max(0,...S.goals.map(x=>x.no))+1,title:"",dep:"Internal",tasks:Array.from({length:6},(_,i)=>({id:"t"+Date.now()+"_"+i,title:""}))};
+  const g=id?C().goals.find(x=>x.id===id):{id:"g"+Date.now(),no:Math.max(0,...C().goals.map(x=>x.no))+1,title:"",dep:"Internal",tasks:Array.from({length:6},(_,i)=>({id:"t"+Date.now()+"_"+i,title:""}))};
   const deps=["Internal","Internal + SCM","Internal/External","External"];
   const body=`<div class="field"><label for="gNo">${t("Goal no.")}</label><input class="in" id="gNo" type="number" min="1" value="${g.no}"></div>
    <div class="field"><label for="gT">${t("Project / goal title")}</label><input class="in" id="gT" value="${esc(g.title)}"></div>
@@ -329,9 +347,9 @@ function editGoal(id){
     const lines=$("#gTasks").value.split("\n").map(s=>s.trim()).filter(Boolean);if(!lines.length){toast(t("Add at least one task."));return false}
     g.no=+$("#gNo").value||g.no;g.title=title;g.dep=$("#gD").value;
     g.tasks=lines.map((ttl,i)=>g.tasks[i]?Object.assign(g.tasks[i],{title:ttl}):{id:g.id+"."+Date.now()+i,title:ttl});
-    if(!id){S.goals.push(g);UI.open={[g.id]:true}}
-    S.goals.sort((a,b)=>a.no-b.no);log(`${id?t("Project edited"):t("Project added")}: ${g.title}`);persist();render();return true});
-  const del=$("#gDel");if(del)del.onclick=()=>{closeModal();confirmBox(t("Delete this project and all its progress?"),()=>{S.goals=S.goals.filter(x=>x.id!==id);log(`${t("Project deleted")}: ${g.title}`,"warn");persist();render()})};
+    if(!id){C().goals.push(g);UI.open={[g.id]:true}}
+    C().goals.sort((a,b)=>a.no-b.no);log(`${id?t("Project edited"):t("Project added")}: ${g.title}`);persist();render();return true});
+  const del=$("#gDel");if(del)del.onclick=()=>{closeModal();confirmBox(t("Delete this project and all its progress?"),()=>{C().goals=C().goals.filter(x=>x.id!==id);log(`${t("Project deleted")}: ${g.title}`,"warn");persist();render()})};
 }
 
 /* ================= PAM documents ================= */
@@ -390,7 +408,7 @@ function exportDocsXlsx(list){
 /* ================= reports ================= */
 VIEWS.reports=()=>{
   const R=UI.rep;if(!R.sprint)R.sprint=UI.sprint;const n=R.sprint;
-  const missing=S.goals.reduce((a,g)=>a.concat(g.tasks.map((tk,i)=>needsJust(n,tk.id)?`${g.no}.${i+1}`:null).filter(Boolean)),[]);
+  const missing=C().goals.reduce((a,g)=>a.concat(g.tasks.map((tk,i)=>needsJust(n,tk.id)?`${g.no}.${i+1}`:null).filter(Boolean)),[]);
   const opts=`<div class="card"><div class="field"><label>${t("Report")}</label>
     <button class="radio ${R.type==="sprint"?"on":""}" data-rt="sprint"><i></i>${t("Sprint progress report (CEO form)")}</button>
     <button class="radio ${R.type==="docs"?"on":""}" data-rt="docs"><i></i>${t("PAM documents status")}</button></div>
@@ -402,8 +420,8 @@ VIEWS.reports=()=>{
   return `<div class="rep">${opts}<div class="paper-wrap">${R.type==="sprint"?sprintPaper(n):docsPaper()}</div></div>`;
 };
 function sprintPaper(n){
-  const sp=sprints().find(s=>s.n===n),c=S.cycle;let body="";
-  S.goals.forEach(g=>{const avg=goalAvg(g,n);g.tasks.forEach((tk,i)=>{const p=pv(n,tk.id);
+  const sp=sprints().find(s=>s.n===n),c=C();let body="";
+  C().goals.forEach(g=>{const avg=goalAvg(g,n);g.tasks.forEach((tk,i)=>{const p=pv(n,tk.id);
     body+=`<tr>${i===0?`<td class="c g" rowspan="${g.tasks.length}">${g.no}</td><td class="g" rowspan="${g.tasks.length}">${esc(g.title)}</td>`:""}<td>${g.no}.${i+1}) ${esc(tk.title)}</td>${i===0?`<td class="c" rowspan="${g.tasks.length}">${esc(g.dep)}</td>`:""}<td class="c">${pctTxt(p.v)}</td>${i===0?`<td class="c g" rowspan="${g.tasks.length}">${avg==null?"-":(Math.round(avg*100)/100)+"%"}</td>`:""}<td>${esc(p.j||"")}</td></tr>`})});
   return `<div class="paper"><div class="t1">${esc(c.title)}<br>Sprints' Progress Reporting Form</div>
    <table class="wt"><tr><td colspan="7" class="hd">Sprint -${n} Execution Progress Report</td></tr>
@@ -414,7 +432,7 @@ function sprintPaper(n){
 function docsPaper(){
   const rows=S.docs.map((d,i)=>`<tr><td class="c">${i+1}</td><td>${esc(d.section)}</td><td>${esc(d.focal)}</td><td>${esc(d.type)}</td><td>${esc(d.title)}</td><td>${esc(d.number)}</td><td class="c">${esc(d.status)}</td><td>${esc(d.comment||"")}</td></tr>`).join("");
   const sum=sections().map(s=>{const a=S.docs.filter(d=>d.section===s),u=a.filter(d=>d.status==="Updated").length;return `<tr><td>${esc(s)}</td><td class="c">${a.length}</td><td class="c">${u}</td><td class="c">${a.length-u}</td><td class="c">${Math.round(u/a.length*100)}%</td></tr>`}).join("");
-  return `<div class="paper"><div class="t1">PAM Documentation Status Report<br><span style="font-weight:400">${esc(S.cycle.division)} · ${new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"})}</span></div>
+  return `<div class="paper"><div class="t1">PAM Documentation Status Report<br><span style="font-weight:400">${esc(C().division)} · ${new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"})}</span></div>
    <table class="wt" style="margin-bottom:14px;max-width:600px"><tr><th>Section</th><th>Total</th><th>Updated</th><th>Outdated</th><th>% Updated</th></tr>${sum}</table>
    <table class="wt"><tr><th>#</th><th>Section</th><th>Focal Point</th><th>Type</th><th>Document Title</th><th>Number</th><th>Status</th><th>Comment</th></tr>${rows}</table></div>`;
 }
@@ -449,7 +467,10 @@ async function exportSprintDocx(n){
   children.forEach((c,i)=>{if(c.localName==="sectPr")return;if(i<keepFrom||i>keepTo)body.removeChild(c)});
   // drop trailing page-break / section-break paragraphs at the start
   const tbl=children[keepTo];const rows=kids(tbl,"tr");
-  const sp=sprints().find(s=>s.n===n),c=S.cycle;
+  const sp=sprints().find(s=>s.n===n),c=C();
+  const seedTitle=(window.SEED.cycle||{}).title;
+  if(c.title&&c.title!==seedTitle){children.slice(keepFrom,keepTo).forEach(p=>{if(p.localName!=="p")return;const tx=Array.from(p.getElementsByTagNameNS(WNS,"t")).map(x=>x.textContent).join("");
+    if(/Weeks/i.test(tx)){const runs=kids(p,"r");runs.slice(1).forEach(r=>p.removeChild(r));const r0=runs[0];if(r0){kids(r0,"rPr").forEach(rp=>kids(rp,"vertAlign").forEach(v=>rp.removeChild(v)));Array.from(r0.childNodes).forEach(ch=>{if(ch.nodeType===1&&ch.localName!=="rPr")r0.removeChild(ch)});const tt=doc.createElementNS(WNS,"w:t");tt.setAttributeNS("http://www.w3.org/XML/1998/namespace","xml:space","preserve");tt.textContent=c.title+" Sprints’ Progress Reporting Form";r0.appendChild(tt)}}})}
   const tcs=r=>kids(r,"tc");
   setCellText(doc,tcs(rows[0])[tcs(rows[0]).length-1],`Sprint -${n} Execution Progress Report`);
   const r1=tcs(rows[1]);setCellText(doc,r1[0],`Division:  ${c.division}`);setCellText(doc,r1[1],`GM In Charge: ${c.gm}`);setCellText(doc,r1[2],`Focal Point : ${c.focal}`);
@@ -457,7 +478,7 @@ async function exportSprintDocx(n){
   // prototype rows: first task row (restart) and second (continue)
   const protoStart=rows[4],protoCont=rows[5];
   rows.slice(4).forEach(r=>tbl.removeChild(r));
-  S.goals.forEach(g=>{const avg=goalAvg(g,n);g.tasks.forEach((tk,i)=>{
+  C().goals.forEach(g=>{const avg=goalAvg(g,n);g.tasks.forEach((tk,i)=>{
     const row=(i===0?protoStart:protoCont).cloneNode(true);const cs=tcs(row);const p=pv(n,tk.id);
     if(i===0){setCellText(doc,cs[0],String(g.no));setCellText(doc,cs[1],g.title);setCellText(doc,cs[3],g.dep);setCellText(doc,cs[5],avg==null?"-":(Math.round(avg*100)/100)+"%")}
     else{[0,1,3,5].forEach(k=>setCellText(doc,cs[k],""))}
@@ -471,26 +492,90 @@ async function exportSprintDocx(n){
 }
 
 /* ================= import ================= */
-async function readDocxTables(file){
+const MON={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+const isoD=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const addDays=(iso,k)=>{const d=new Date(iso+"T00:00:00");d.setDate(d.getDate()+k);return isoD(d)};
+// "Sun 26th April 2026" / "30th Apr 26" -> ISO; year falls back to fy
+function parseDates(str,fy){const out=[];const re=/(\d{1,2})\s*(?:st|nd|rd|th)?\s*(?:of\s+)?([A-Za-z]{3,9})\.?,?\s*(\d{2,4})?/g;let m;
+  while((m=re.exec(str||""))){const mo=MON[m[2].slice(0,3).toLowerCase()];if(mo==null)continue;let y=m[3]?+m[3]:(fy||new Date().getFullYear());if(y<100)y+=2000;fy=y;out.push(isoD(new Date(y,mo,+m[1])))}return out}
+const ORD=n=>n+(n%10===1&&n!==11?"st":n%10===2&&n!==12?"nd":n%10===3&&n!==13?"rd":"th");
+const DAYN=["Sun","Mon","Tues","Wed","Thurs","Fri","Sat"],MONN=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const longD=iso=>{const d=new Date(iso+"T00:00:00");return `${DAYN[d.getDay()]} ${ORD(d.getDate())} ${MONN[d.getMonth()]} ${d.getFullYear()}`};
+function makeSprints(start,count){return Array.from({length:count||6},(_,i)=>{const st=addDays(start,14*i),en=addDays(st,11),due=addDays(st,14),ceo=addDays(st,18);
+  return {n:i+1,period:`${longD(st)} – ${longD(en)}`,deadline:longD(due),ceo:longD(ceo),start:st,end:en,due,auto:true}})}
+const norm=x=>String(x||"").toLowerCase().replace(/[^a-z0-9\u0600-\u06ff%]+/g,"");
+const stripNo=x=>String(x||"").replace(/^\s*\d+\s*[.\-]\s*\d+\s*[)\].:\-]?\s*/,"").trim();
+async function readDocx(file){
   const zip=await JSZip.loadAsync(await file.arrayBuffer());const xml=await zip.file("word/document.xml").async("string");
   const doc=new DOMParser().parseFromString(xml,"application/xml");
   const txt=el=>Array.from(el.getElementsByTagNameNS(WNS,"t")).map(x=>x.textContent).join("").replace(/\s+/g," ").trim();
-  return Array.from(doc.getElementsByTagNameNS(WNS,"tbl")).map(tb=>kids(tb,"tr").map(r=>kids(r,"tc").map(c=>({text:txt(c),cont:(()=>{const pr=kids(c,"tcPr")[0];const vm=pr&&kids(pr,"vMerge")[0];return !!vm&&vm.getAttributeNS(WNS,"val")!=="restart"&&vm.getAttribute("w:val")!=="restart"})()}))));
+  const body=doc.getElementsByTagNameNS(WNS,"body")[0];const paras=[];const tables=[];
+  Array.from(body.childNodes).forEach(c=>{if(c.nodeType!==1)return;if(c.localName==="p"){const x=txt(c);if(x)paras.push(x)}
+    else if(c.localName==="tbl")tables.push(kids(c,"tr").map(r=>kids(r,"tc").map(cc=>({text:txt(cc),cont:(()=>{const pr=kids(cc,"tcPr")[0];const vm=pr&&kids(pr,"vMerge")[0];return !!vm&&vm.getAttributeNS(WNS,"val")!=="restart"&&vm.getAttribute("w:val")!=="restart"})()}))))});
+  return {paras,tables};
 }
-function parsePct(s){s=(s||"").trim();if(/^[-–]$/.test(s))return null;const m=s.match(/[\d.]+/);return m?Math.min(100,parseFloat(m[0])):0}
+function parsePct(s){s=(s||"").trim();if(/^[-–—]$/.test(s)||/^n\/?a$/i.test(s))return null;const m=s.match(/[\d.]+/);return m?Math.min(100,parseFloat(m[0])):0}
+function parsePlanDocx({paras,tables},fileName){
+  const titleP=paras.find(p=>/Weeks/i.test(p)&&/Cycle/i.test(p))||paras.find(p=>/Cycle/i.test(p))||"";
+  const cm=(titleP.match(/Cycle\s*[-–]?\s*(\d+)/i)||fileName.match(/Cycle\s*[-_ ]?\s*(\d+)/i)||[])[1];
+  const title=titleP.replace(/\s*Sprints?[’'`]?\s*Progress Reporting Form\s*$/i,"").replace(/\s+/g," ").replace(/(\d)(st|nd|rd|th)(?=[A-Za-z])/g,"$1$2 ").replace(/\s*–\s*/g," – ").trim();
+  const range=parseDates((titleP.match(/From\s+(.*)$/i)||[])[1]||"");
+  const meta={no:cm?+cm:null,title,start:range[0]||null,end:range[1]||null,division:"",gm:"",focal:"",sprints:{}};
+  const found={},struct={};
+  tables.forEach(rows=>{const head=rows.slice(0,3).map(r=>r.map(c=>c.text).join(" | ")).join(" | ");const m=head.match(/Sprint\s*-?\s*(\d+)\s*Execution/i);if(!m)return;const n=+m[1];
+    const cells=rows.slice(1,3).flat().map(c=>c.text);
+    const after=(re)=>{for(const c of cells){const mm=c.match(re);if(mm)return mm[1].trim()}return ""};
+    meta.division=meta.division||after(/Division\s*:\s*(.*)$/i);meta.gm=meta.gm||after(/GM\s*In\s*Charge\s*:\s*(.*)$/i);meta.focal=meta.focal||after(/Focal\s*Point\s*:\s*(.*)$/i);
+    const period=after(/Period\s*:\s*(.*)$/i),deadline=after(/Deadline\s*:\s*(.*)$/i),ceo=after(/Submission(?:\s*To\s*CEO)?\s*:?\s*((?!Deadline).*)$/i);
+    const fy=meta.start?+meta.start.slice(0,4):undefined;const pd=parseDates(period,fy),dd=parseDates(deadline,fy);
+    meta.sprints[n]={period,deadline,ceo:ceo.replace(/^Deadline.*$/i,""),start:pd[0]||null,end:pd[1]||null,due:dd[0]||null};
+    const data={};const goals=[];let g=null,k=0;
+    rows.forEach(r=>{if(r.length<7)return;const no=r[0].text;
+      if(/^\d+$/.test(no)&&!r[0].cont){g={no:+no,title:r[1].text,dep:r[3].text||"Internal",tasks:[]};goals.push(g);k=0}
+      else if(!(r[0].cont&&g))return;
+      k++;const task=stripNo(r[2].text);g.tasks.push(task);
+      data[`${g.no}.${k}`]={goal:g.no,k,task,v:parsePct(r[4].text),j:r[6].text}});
+    found[n]=data;struct[n]=goals});
+  const ns=Object.keys(found).map(Number).sort((a,b)=>a-b);
+  if(!ns.length)throw new Error(t("No sprint tables were found in this Word file."));
+  if(!meta.start){const s1=meta.sprints[ns[0]];if(s1&&s1.start)meta.start=addDays(s1.start,-14*(ns[0]-1))}
+  return {meta,found,goals:struct[ns[ns.length-1]],sprints:ns};
+}
+// what the import will change in the target cycle
+function planPreview(){const I=UI.imp,cyc=S.cycles.find(c=>c.no===I.cycleNo);
+  const struct={newGoals:[],newTasks:[],renamed:[]};
+  I.goals.forEach(fg=>{const g=cyc&&cyc.goals.find(x=>x.no===fg.no);if(!g){struct.newGoals.push(fg);return}
+    if(fg.title&&norm(g.title)!==norm(fg.title))struct.renamed.push({no:fg.no,from:g.title,to:fg.title});
+    fg.tasks.forEach((tt,i)=>{const tk=g.tasks[i];if(!tk)struct.newTasks.push({key:`${fg.no}.${i+1}`,title:tt});else if(tt&&norm(tk.title)!==norm(tt))struct.renamed.push({no:`${fg.no}.${i+1}`,from:tk.title,to:tt})})});
+  const per={};I.sprints.forEach(n=>{const out=[];Object.values(I.found[n]).forEach(r=>{const g=cyc&&cyc.goals.find(x=>x.no===r.goal),tk=g&&g.tasks[r.k-1];
+    const cur=tk&&cyc.progress[n]&&cyc.progress[n][tk.id]||{v:tk?0:undefined,j:""};
+    const rv=x=>x==null?null:Math.round(x*100)/100;const vChg=!tk||rv(cur.v)!==rv(r.v),jChg=norm(cur.j)!==norm(r.j);
+    if(vChg||jChg)out.push({key:`${r.goal}.${r.k}`,r,cur:tk?cur:null,vChg,jChg})});per[n]=out});
+  return {cyc,struct,per};
+}
+function applyPlanImport(){const I=UI.imp;let cyc=S.cycles.find(c=>c.no===I.cycleNo);const M=I.meta;let created=false;
+  if(!cyc){const start=M.start||today();cyc={id:"c"+I.cycleNo+"_"+Date.now().toString(36),no:I.cycleNo,name:"Cycle "+I.cycleNo,title:M.title||`The 12 Weeks-Year Plan – Cycle-${I.cycleNo}`,start,end:M.end||addDays(start,88),
+      division:M.division||C().division||"",gm:M.gm||C().gm||"",focal:M.focal||C().focal||"",sprints:makeSprints(start,Math.max(6,...I.sprints)),goals:[],progress:{}};S.cycles.push(cyc);created=true}
+  // sprint details from the file fill sprints that were generated automatically
+  Object.entries(M.sprints).forEach(([n,m])=>{const sp=cyc.sprints.find(x=>x.n===+n);if(!sp||!sp.auto)return;
+    if(m.period)sp.period=m.period;if(m.deadline)sp.deadline=m.deadline;if(m.ceo)sp.ceo=m.ceo;if(m.start)sp.start=m.start;if(m.end)sp.end=m.end;if(m.due)sp.due=m.due;if(m.start&&m.due)delete sp.auto});
+  // structure: add new goals/tasks, update titles
+  I.goals.forEach(fg=>{let g=cyc.goals.find(x=>x.no===fg.no);
+    if(!g){g={id:cyc.id+"g"+fg.no,no:fg.no,title:fg.title,dep:fg.dep||"Internal",tasks:[]};cyc.goals.push(g)}
+    else{if(fg.title&&norm(fg.title)!==norm(g.title))g.title=fg.title;if(fg.dep&&norm(fg.dep)!==norm(g.dep))g.dep=fg.dep}
+    fg.tasks.forEach((tt,i)=>{if(g.tasks[i]){if(tt&&norm(tt)!==norm(g.tasks[i].title))g.tasks[i].title=tt}else g.tasks.push({id:g.id+"."+(i+1)+"_"+Date.now().toString(36),title:tt})})});
+  cyc.goals.sort((a,b)=>a.no-b.no);
+  let c=0;I.sprints.forEach(n=>{cyc.progress[n]=cyc.progress[n]||{};Object.values(I.found[n]).forEach(r=>{if(I.skip[n+"|"+r.goal+"."+r.k])return;const g=cyc.goals.find(x=>x.no===r.goal),tk=g&&g.tasks[r.k-1];if(!tk)return;
+    const cur=cyc.progress[n][tk.id]||{};if(cur.v!==r.v||norm(cur.j)!==norm(r.j)){cyc.progress[n][tk.id]={v:r.v,j:r.j||""};c++}})});
+  log(`${t("Imported")} ${I.file}: ${cyc.name}, ${t("Sprint")} ${I.sprints.join(", ")} (${c} ${t("changes")})${created?" · "+t("new cycle created"):""}`,"ok");
+  viewCycle(cyc.id);UI.sprint=I.sprints[I.sprints.length-1];toast(`${c} ${t("changes saved")}`);
+}
 async function importFile(file){
   const name=file.name.toLowerCase();
   if(name.endsWith(".docx")){
-    const tables=await readDocxTables(file);const sprintsFound={};
-    tables.forEach(rows=>{const head=rows.slice(0,3).map(r=>r.map(c=>c.text).join(" ")).join(" ");const m=head.match(/Sprint\s*-?\s*(\d+)\s*Execution/i);if(!m)return;const n=+m[1];
-      const data={};let g=null,k=0;
-      rows.forEach(r=>{if(r.length<7)return;const no=r[0].text;if(/^\d+$/.test(no)&&!r[0].cont){g=+no;k=0}else if(!r[0].cont||g==null)return;
-        if(!/^\d+$/.test(no)&&!r[0].cont)return;k++;const goal=S.goals.find(x=>x.no===g);const tk=goal&&goal.tasks[k-1];
-        data[`${g}.${k}`]={goal:g,k,task:r[2].text,v:parsePct(r[4].text),j:r[6].text,id:tk&&tk.id,matched:!!tk}});
-      sprintsFound[n]=data});
-    const ns=Object.keys(sprintsFound).map(Number).sort((a,b)=>a-b);
-    if(!ns.length)throw new Error(t("No sprint tables were found in this Word file."));
-    UI.imp={kind:"plan",file:file.name,found:sprintsFound,sprints:ns,sel:ns.includes(UI.sprint)?UI.sprint:ns[ns.length-1],skip:{}};
+    const P=parsePlanDocx(await readDocx(file),file.name);
+    const no=P.meta.no||C().no;
+    UI.imp=Object.assign({kind:"plan",file:file.name,cycleNo:no,detected:!!P.meta.no,skip:{}},P,{sel:P.sprints[P.sprints.length-1]});
   }else if(/\.(xlsx|xls|csv)$/.test(name)){
     const wb=XLSX.read(await file.arrayBuffer(),{type:"array"});
     const sh=wb.Sheets["All Documents"]||wb.Sheets[wb.SheetNames[0]];const rows=XLSX.utils.sheet_to_json(sh,{defval:""});
@@ -503,27 +588,29 @@ async function importFile(file){
   }else if(name.endsWith(".pdf")){throw new Error(t("PDF import is planned for the next version. Please use the Word or Excel file for now."))}
   else throw new Error(t("Unsupported file. Use Word (.docx) or Excel (.xlsx)."));
 }
-function planChanges(){const I=UI.imp,n=I.sel,data=I.found[n];const out=[];
-  Object.values(data).forEach(r=>{if(!r.matched){out.push({key:`${r.goal}.${r.k}`,r,unmatched:true});return}const cur=pv(n,r.id);const vChg=(cur.v==null?null:Math.round(cur.v*100)/100)!==(r.v==null?null:Math.round(r.v*100)/100);const jChg=(cur.j||"").trim()!==(r.j||"").trim();if(vChg||jChg)out.push({key:`${r.goal}.${r.k}`,r,cur,vChg,jChg})});return out}
 VIEWS.import=()=>{
   const I=UI.imp;
   const left=`<div class="grid" style="gap:16px"><div class="card"><h3>${t("File")}</h3><label class="drop" id="drop" for="fileIn">${ic("up",30)}<b style="color:var(--navy)">${t("Drop a file here or click to choose")}</b>
      <div class="fmt"><span class="dep">Word .docx</span><span class="dep">Excel .xlsx</span><span class="dep" title="${t("Next version")}">PDF (${t("next version")})</span></div></label><input type="file" id="fileIn" accept=".docx,.xlsx,.xls,.csv,.pdf" hidden>
      ${I?`<div style="margin-top:12px;font-size:13px"><b>${esc(I.file)}</b></div>`:""}</div>
    <div class="card"><h3>${t("What you can import")}</h3><div style="font-size:13px;color:var(--mut);display:grid;gap:8px">
-     <div><b style="color:var(--navy)">${t("12-Week Plan (Word)")}</b><br>${t("The sprint progress form. Each 'Sprint -N Execution Progress Report' table is read and matched by goal number and task order.")}</div>
+     <div><b style="color:var(--navy)">${t("12-Week Plan (Word)")}</b><br>${t("The cumulative sprint progress form. The cycle number is read from the title, and every 'Sprint -N Execution Progress Report' table is saved. A new cycle is created automatically.")}</div>
      <div><b style="color:var(--navy)">${t("PAM Documents (Excel)")}</b><br>${t("The master sheet with a 'Document Title' column. Documents are matched by title and number.")}</div></div></div></div>`;
   let right=`<div class="card empty">${t("Choose a file to see what will change before anything is saved.")}</div>`;
   if(I&&I.kind==="plan"){
-    const ch=planChanges(),sel=ch.filter(c=>!c.unmatched&&!I.skip[c.key]).length;
-    const rows=ch.map(c=>{if(c.unmatched)return `<tr class="warnrow"><td></td><td class="num">${esc(c.key)}</td><td>${esc(c.r.task)}</td><td colspan="2" style="color:#7A4A0F">${t("Not matched to a task in the app. Add the task first, then import again.")}</td></tr>`;
-      return `<tr><td><input type="checkbox" data-sk="${c.key}" ${I.skip[c.key]?"":"checked"} aria-label="${t("Include")}"></td><td class="num">${esc(c.key)}</td><td>${esc(c.r.task)}</td>
-      <td class="num">${c.vChg?`<span class="old">${pctTxt(c.cur.v)}</span><span class="arrow">→</span><b>${pctTxt(c.r.v)}</b>`:`<span style="color:var(--mut)">${pctTxt(c.r.v)}</span>`}</td><td>${c.jChg?esc(c.r.j||t("(justification removed)")):`<span style="color:#9AA6BA">—</span>`}</td></tr>`}).join("");
+    const P=planPreview(),n=I.sel,ch=P.per[n]||[];const total=I.sprints.reduce((a,x)=>a+(P.per[x]||[]).filter(c=>!I.skip[x+"|"+c.key]).length,0);
+    const st=P.struct,structN=st.newGoals.length+st.newTasks.length+st.renamed.length;
+    const rows=ch.map(c=>`<tr><td><input type="checkbox" data-sk="${n}|${c.key}" ${I.skip[n+"|"+c.key]?"":"checked"} aria-label="${t("Include")}"></td><td class="num">${esc(c.key)}</td><td>${esc(c.r.task)}</td>
+      <td class="num">${c.vChg?`${c.cur?`<span class="old">${pctTxt(c.cur.v)}</span><span class="arrow">→</span>`:""}<b>${pctTxt(c.r.v)}</b>`:`<span style="color:var(--mut)">${pctTxt(c.r.v)}</span>`}</td><td>${c.jChg?esc(c.r.j||t("(justification removed)")):`<span style="color:#9AA6BA">—</span>`}</td></tr>`).join("");
+    const cycOpts=[...new Set(S.cycles.map(c=>c.no).concat([I.cycleNo]))].sort((a,b)=>b-a);
+    const structBox=!P.cyc?`<div class="note" style="margin:12px 14px 0">${t("New cycle")} <b>Cycle ${I.cycleNo}</b> ${t("will be created with")} ${I.goals.length} ${t("projects")} · ${I.goals.reduce((a,g)=>a+g.tasks.length,0)} ${t("tasks")} ${t("from this file.")}</div>`
+      :(structN?`<div class="note" style="margin:12px 14px 0">${t("Projects and tasks will be updated from the file:")} ${st.newGoals.length?`<b>${st.newGoals.length}</b> ${t("new projects")} · `:""}${st.newTasks.length?`<b>${st.newTasks.length}</b> ${t("new tasks")} · `:""}${st.renamed.length?`<b>${st.renamed.length}</b> ${t("titles changed")}`:""}</div>`:"");
     right=`<div class="card" style="padding:0"><div class="toolbar" style="padding:12px 14px;border-bottom:1px solid var(--line)"><b>${t("Review changes")}</b>
-      <label class="filt"><span>${t("Sprint")}</span><select id="impSp">${I.sprints.map(s=>`<option value="${s}" ${s===I.sel?"selected":""}>${t("Sprint")} ${s}</option>`).join("")}</select></label>
-      <span class="st ok">${ch.filter(c=>!c.unmatched).length} ${t("changes")}</span><span class="sp"></span>
-      <button class="btn" id="impCancel">${t("Cancel")}</button><button class="btn pri" id="impApply" ${sel?"":"disabled"}>${t("Save")} ${sel} ${t("changes to Sprint")} ${I.sel}</button></div>
-      <div class="found" style="padding:12px 14px"><div><b>${I.sprints.length}</b><small>${t("sprint tables found")}</small></div><div><b>${Object.keys(I.found[I.sel]).length}</b><small>${t("tasks read in Sprint")} ${I.sel}</small></div></div>
+      <label class="filt"><span>${t("Cycle")}</span><select id="impCy">${cycOpts.map(no=>`<option value="${no}" ${no===I.cycleNo?"selected":""}>Cycle ${no}${S.cycles.some(c=>c.no===no)?"":" ("+t("new")+")"}</option>`).join("")}<option value="new">+ ${t("Other cycle no.")}</option></select></label>
+      <span class="sp"></span><button class="btn" id="impCancel">${t("Cancel")}</button><button class="btn pri" id="impApply" ${total||structN||!P.cyc?"":"disabled"}>${t("Save")} ${total} ${t("changes")} · ${t("Sprint")} ${I.sprints[0]}${I.sprints.length>1?"–"+I.sprints[I.sprints.length-1]:""}</button></div>
+      ${!I.detected?`<div class="note warn" style="margin:12px 14px 0">${t("The cycle number was not found in the file title. Check the cycle above before saving.")}</div>`:""}${structBox}
+      <div class="found sps" style="padding:12px 14px">${I.sprints.map(x=>`<button class="${x===n?"on":""}" data-isp="${x}" style="text-align:start"><b>${t("Sprint")} ${x}</b><small>${(P.per[x]||[]).length} ${t("changes")}</small></button>`).join("")}</div>
+      <div style="padding:0 14px 8px;font-size:12.5px;color:var(--mut)">${t("The file is cumulative: every sprint table in it is saved at once. Pick a sprint to see its changes.")}</div>
       <div class="tablewrap" style="max-height:520px;overflow:auto"><table class="t"><thead><tr><th></th><th>${t("Task")}</th><th></th><th>${t("Progress")}</th><th>${t("Justification")}</th></tr></thead><tbody>${rows||`<tr><td colspan="5" class="empty">${t("No differences. This sprint already matches the file.")}</td></tr>`}</tbody></table></div></div>`;
   }else if(I&&I.kind==="docs"){
     const sel=I.changes.filter((c,i)=>!I.skip[i]).length;
@@ -542,12 +629,12 @@ BIND.import=()=>{
   dr.ondragover=e=>{e.preventDefault();dr.classList.add("over")};dr.ondragleave=()=>dr.classList.remove("over");
   dr.ondrop=e=>{e.preventDefault();dr.classList.remove("over");go(e.dataTransfer.files[0])};
   const I=UI.imp;if(!I)return;
-  const sp=$("#impSp");if(sp)sp.onchange=e=>{I.sel=+e.target.value;I.skip={};render()};
+  document.querySelectorAll("[data-isp]").forEach(b=>b.onclick=()=>{I.sel=+b.dataset.isp;render()});
+  const cy=$("#impCy");if(cy)cy.onchange=e=>{let v=e.target.value;if(v==="new"){render();modal(t("Cycle number"),`<div class="field"><label for="cyNo">${t("Cycle number")}</label><input class="in" id="cyNo" type="number" min="1" value="${Math.max(...S.cycles.map(c=>c.no))+1}"></div>`,()=>{const x=parseInt($("#cyNo").value,10);if(!x){toast(t("Enter a cycle number."));return false}I.cycleNo=x;I.skip={};render();return true});return}I.cycleNo=+v;I.skip={};render()};
   document.querySelectorAll("[data-sk]").forEach(c=>c.onchange=()=>{I.skip[c.dataset.sk]=!c.checked;render()});
   $("#impCancel").onclick=()=>{UI.imp=null;render()};
   $("#impApply").onclick=()=>{
-    if(I.kind==="plan"){const n=I.sel;S.progress[n]=S.progress[n]||{};let c=0;planChanges().forEach(ch=>{if(ch.unmatched||I.skip[ch.key])return;S.progress[n][ch.r.id]={v:ch.r.v,j:ch.r.j||""};c++});
-      log(`${t("Imported")} ${c} ${t("changes into Sprint")} ${n} ${t("from")} ${I.file}`,"ok");UI.sprint=n;toast(`${c} ${t("changes saved")}`)}
+    if(I.kind==="plan"){applyPlanImport()}
     else{let c=0;I.changes.forEach((ch,i)=>{if(I.skip[i])return;if(ch.kind==="new"){S.docs.push(Object.assign({id:"d"+Date.now()+i,division:"PAM"},ch.it))}else{ch.diff.forEach(k=>ch.d[k]=ch.it[k])}c++});
       log(`${t("Imported")} ${c} ${t("document changes from")} ${I.file}`,"ok");toast(`${c} ${t("changes saved")}`)}
     UI.imp=null;persist();render()};
@@ -555,7 +642,7 @@ BIND.import=()=>{
 
 /* ================= settings ================= */
 VIEWS.settings=()=>{
-  const c=S.cycle;
+  const c=C();
   const f=(k,label)=>`<div class="field"><label for="c_${k}">${label}</label><input class="in" id="c_${k}" value="${esc(c[k])}"></div>`;
   return `<div class="grid g3c" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)">
   <div class="card"><h3>${t("Cycle details")}<span class="aside">${t("Used on the CEO report")}</span></h3><div class="grid" style="grid-template-columns:1fr 1fr;gap:12px">
@@ -565,6 +652,10 @@ VIEWS.settings=()=>{
    ${c.sprints.map((s,i)=>`<tr><td>${s.n}</td><td><input class="in" type="date" data-sp="${i}" data-k="start" value="${s.start}"></td><td><input class="in" type="date" data-sp="${i}" data-k="end" value="${s.end}"></td><td><input class="in" type="date" data-sp="${i}" data-k="due" value="${s.due}"></td><td><input class="in" data-sp="${i}" data-k="deadline" value="${esc(s.deadline)}"></td><td><input class="in" data-sp="${i}" data-k="ceo" value="${esc(s.ceo)}"></td></tr>`).join("")}</tbody></table></div>
    <div style="margin-top:12px"><button class="btn pri" id="saveCycle">${t("Save cycle details")}</button></div></div>
   <div class="grid" style="gap:16px;align-content:start">
+   <div class="card"><h3>${t("Cycles")}<span class="aside">${S.cycles.length}</span></h3><div class="cyl">${cyclesDesc().map(cy=>{const g=cy.goals.length,ts=cy.goals.reduce((a,x)=>a+x.tasks.length,0),sd=cy.sprints.filter(s=>cy.progress[s.n]&&Object.keys(cy.progress[s.n]).length).length;
+     return `<div class="${cy===C()?"on":""}"><b>${esc(cy.name)}</b><span style="color:var(--mut)">${g} ${t("projects")} · ${ts} ${t("tasks")} · ${sd}/${cy.sprints.length} ${t("sprints with data")}</span><span class="sp" style="flex:1"></span>${cy===latestCycle()?`<span class="st ok">${t("latest")}</span>`:""}${cy!==C()?`<button class="btn sm" data-vc="${cy.id}">${t("View")}</button>`:""}</div>`}).join("")}</div>
+     <div class="toolbar" style="margin-top:12px"><button class="btn pri" id="newCycle">${ic("plus",16)} ${t("New cycle")}</button>${S.cycles.length>1?`<button class="btn danger" id="delCycle">${t("Delete")} ${esc(C().name)}</button>`:""}</div>
+     <p style="font-size:12px;color:var(--mut);margin:10px 0 0">${t("Importing a Word file of a new cycle creates it automatically.")}</p></div>
    <div class="card"><h3>${t("Connection")}</h3>${Store.mode==="firebase"?`<div class="note">${t("Connected to Firebase. Data is shared across devices.")}<br><span class="ltr">${esc((window.FIREBASE_CONFIG||{}).projectId)}</span></div>`:
      `<div class="note warn">${t("Preview mode. Data is saved in this browser only. Add your Firebase settings in firebase-config.js to go live with real logins.")}</div>`}
      <p style="font-size:13px;color:var(--mut)">${t("Signed in as")} <b class="ltr">${esc(Store.user.email)}</b></p></div>
@@ -575,12 +666,23 @@ VIEWS.settings=()=>{
   </div></div>`;
 };
 BIND.settings=()=>{
-  $("#saveCycle").onclick=()=>{const c=S.cycle;["name","division","gm","focal","title"].forEach(k=>c[k]=$("#c_"+k).value.trim());
+  $("#saveCycle").onclick=()=>{const c=C();["name","division","gm","focal","title"].forEach(k=>c[k]=$("#c_"+k).value.trim());
     document.querySelectorAll("[data-sp][data-k]").forEach(i=>{c.sprints[+i.dataset.sp][i.dataset.k]=i.value});
     c.start=c.sprints[0].start;log(t("Cycle details updated"));persist();render()};
+  document.querySelectorAll("[data-vc]").forEach(b=>b.onclick=()=>{viewCycle(b.dataset.vc);render()});
+  $("#newCycle").onclick=()=>{const L=latestCycle(),no=L.no+1,st=addDays(L.end,3);
+    modal(t("New cycle"),`<div class="grid" style="grid-template-columns:1fr 1fr;gap:12px"><div class="field"><label for="ncNo">${t("Cycle number")}</label><input class="in" id="ncNo" type="number" min="1" value="${no}"></div><div class="field"><label for="ncSt">${t("Start")}</label><input class="in" id="ncSt" type="date" value="${st}"></div></div>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:13.5px"><input type="checkbox" id="ncCopy" checked> ${t("Copy projects and tasks from")} ${esc(L.name)} (${t("progress starts at 0")})</label>`,()=>{
+      const n2=parseInt($("#ncNo").value,10),s2=$("#ncSt").value;if(!n2||!s2){toast(t("Enter a cycle number and start date."));return false}
+      if(S.cycles.some(c=>c.no===n2)){toast(t("This cycle already exists."));return false}
+      const id="c"+n2+"_"+Date.now().toString(36);const end=addDays(s2,88);const d0=new Date(s2+"T00:00:00"),d1=new Date(end+"T00:00:00");
+      const cy={id,no:n2,name:"Cycle "+n2,title:`The 12 Weeks-Year Plan – Cycle-${n2} (Muscat) From ${ORD(d0.getDate())} ${MONN[d0.getMonth()]} ${d0.getFullYear()} – ${ORD(d1.getDate())} ${MONN[d1.getMonth()]} ${d1.getFullYear()}`,start:s2,end,division:L.division,gm:L.gm,focal:L.focal,sprints:makeSprints(s2,6),goals:[],progress:{}};
+      if($("#ncCopy").checked)cy.goals=L.goals.map(g=>({id:id+"g"+g.no,no:g.no,title:g.title,dep:g.dep,tasks:g.tasks.map((x,i)=>({id:id+"g"+g.no+"."+(i+1),title:x.title}))}));
+      S.cycles.push(cy);viewCycle(id);log(`${t("New cycle")}: ${cy.name}`,"ok");persist();render();return true})};
+  const dc=$("#delCycle");if(dc)dc.onclick=()=>confirmBox(t("Delete")+" "+C().name+" "+t("and all its progress?"),()=>{const nm=C().name;S.cycles=S.cycles.filter(c=>c!==C());viewCycle(latestCycle().id);log(`${t("Cycle deleted")}: ${nm}`,"warn");persist();render()});
   $("#bkOut").onclick=()=>download(new Blob([JSON.stringify(S,null,1)],{type:"application/json"}),`bpp-backup-${today()}.json`);
-  $("#bkIn").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d.goals||!d.docs)throw new Error("bad");confirmBox(t("Replace all current data with this backup?"),()=>{S=d;log(t("Restored from backup"),"warn");persist();render()})}catch(x){toast(t("This is not a valid backup file."))}};
-  $("#reset").onclick=()=>confirmBox(t("Reset all data to the original Word and Excel files? Your changes will be lost."),()=>{S=clone(window.SEED);log(t("Data reset to original files"),"warn");persist();render()});
+  $("#bkIn").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=migrate(JSON.parse(await f.text()));if(!d||!d.cycles||!d.docs)throw new Error("bad");confirmBox(t("Replace all current data with this backup?"),()=>{S=d;viewCycle(latestCycle().id);log(t("Restored from backup"),"warn");persist();render()})}catch(x){toast(t("This is not a valid backup file."))}};
+  $("#reset").onclick=()=>confirmBox(t("Reset all data to the original Word and Excel files? Your changes will be lost."),()=>{S=migrate(clone(window.SEED));viewCycle(latestCycle().id);log(t("Data reset to original files"),"warn");persist();render()});
 };
 
 /* ================= modal ================= */
@@ -599,7 +701,8 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
 function route(){const h=(location.hash||"#dashboard").slice(1);UI.view=VIEWS[h]?h:"dashboard";UI.menu=false;render();window.scrollTo(0,0)}
 function fbMsg(e){const c=(e&&e.code)||"";const M={"auth/invalid-credential":"Wrong email or password.","auth/wrong-password":"Wrong email or password.","auth/user-not-found":"No account with this email. Ask the admin to add you.","auth/invalid-email":"Enter a valid email address.","auth/too-many-requests":"Too many attempts. Try again in a few minutes.","auth/network-request-failed":"No connection. Check your internet and try again.","auth/unauthorized-domain":"This website address is not allowed yet. Add it in Firebase: Authentication > Settings > Authorized domains.","permission-denied":"The database refused access. Publish firestore.rules in Firebase: Firestore > Rules.","failed-precondition":"The Firestore database is not created yet. Create it in Firebase: Firestore Database > Create database.","not-found":"The Firestore database is not created yet. Create it in Firebase: Firestore Database > Create database.","unavailable":"Could not reach the database. Check your connection and that Firestore is created."};return M[c]?t(M[c]):((e&&e.message)||String(e))}
 async function boot(){try{S=await Store.load()}catch(e){console.error(e);S=null;$("#root").innerHTML=`<div style="max-width:560px;margin:80px auto;padding:0 16px"><div class="card"><h3>${t("Could not open the data")}</h3><div class="note bad">${esc(fbMsg(e))}</div><div class="toolbar" style="margin-top:14px"><button class="btn pri" onclick="location.reload()">${t("Try again")}</button></div></div></div>`;return}
-  if(!S.progress)S=clone(window.SEED);UI.sprint=UI.sprint||defaultSprint();UI.rep.sprint=null;render()}
+  S=migrate(S);if(!S||!S.cycles||!S.cycles.length)S=migrate(clone(window.SEED));
+  viewCycle(latestCycle().id);render()}
 window.addEventListener("hashchange",route);
 (async()=>{
   try{await Store.init()}catch(e){console.error(e);toast("Firebase could not load. Using preview mode.")}
