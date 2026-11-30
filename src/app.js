@@ -205,8 +205,30 @@ function render(){
       <div class="picks">${pickersHtml(v)}</div></div>
    </div>
    <div class="content" id="view">${!isLatest()&&ctxOf(v)!=="docs"?`<div class="note warn" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${t("You are viewing an earlier cycle:")} <b>${esc(C().name)}</b><span class="sp" style="flex:1"></span><button class="btn sm" id="toLatest">${t("Back to")} ${esc(latestCycle().name)}</button></div>`:""}${VIEWS[v]()}</div>
-  </div></div>`;
+  </div>${tabbarHtml(v)}</div>`;
   bindShell();BIND[v]&&BIND[v]();
+}
+/* ---- phones: bottom tab bar (Reports · DOC · Dashboard · 12W · More) ---- */
+function tabbarHtml(v){const grp=groupOf(v);
+  const tab=(id,icon,label,on,attr)=>`<button class="tb ${on?"on":""}" ${attr}>${ic(icon,22)}<span>${label}</span></button>`;
+  const sheet=UI.sheet?sheetHtml(UI.sheet):"";
+  return `<nav class="tabbar" aria-label="${t("Main menu")}">
+   ${tab("rep","rep",t("Reports"),grp==="reports",'data-sheet="reports"')}
+   ${tab("docs","docs","DOC",grp==="docs"||v==="docs",'data-go="docs"')}
+   <button class="tb home ${v==="dashboard"?"on":""}" data-go="dashboard" aria-label="${t("Dashboard")}"><i>${ic("home",26)}</i></button>
+   ${tab("plan","cal","12W",grp==="plan"||v==="plan",'data-go="plan"')}
+   ${tab("more","menu",t("More"),false,'data-sheet="more"')}
+  </nav>${sheet}`}
+function sheetHtml(k){const it=(go,icon,label,extra)=>`<button class="sh-it" ${go?`data-go="${go}"`:""} ${extra||""}>${ic(icon,20)}<span>${label}</span></button>`;
+  const body=k==="reports"?it("reports-plan","cal",t("12-Week Plan"))+it("reports-docs","docs",t("PAM Documentation"))
+   :it("plan-import","up",t("12-Week Plan")+" · "+t("Import file"))+it("docs-import","up",t("PAM Documentation")+" · "+t("Import file"))+it("settings","set",t("Settings"))+it("","globe",lang==="en"?"العربية":"English",'data-lang="1"')+it("","out",t("Sign out"),'data-signout="1"');
+  return `<div class="sheet-bg" id="sheetBg"><div class="sheet" role="dialog" aria-label="${k==="reports"?t("Reports"):t("More")}"><div class="sh-grip"></div><b class="sh-t">${k==="reports"?t("Reports"):t("More")}</b>${body}</div></div>`}
+function bindTabbar(){
+  document.querySelectorAll(".tabbar [data-go],.sheet [data-go]").forEach(b=>b.onclick=()=>{UI.sheet=null;if(location.hash==="#"+b.dataset.go)render();else location.hash=b.dataset.go});
+  document.querySelectorAll(".tabbar [data-sheet]").forEach(b=>b.onclick=()=>{UI.sheet=UI.sheet===b.dataset.sheet?null:b.dataset.sheet;render()});
+  const bg=$("#sheetBg");if(bg)bg.onclick=e=>{if(e.target.id==="sheetBg"){UI.sheet=null;render()}};
+  const lg=document.querySelector(".sheet [data-lang]");if(lg)lg.onclick=()=>{UI.sheet=null;$("#langBtn").click()};
+  const so=document.querySelector(".sheet [data-signout]");if(so)so.onclick=()=>{UI.sheet=null;$("#outBtn").click()};
 }
 function greet(){const h=new Date().getHours();return h<12?"Good Morning":(h<17?"Good Afternoon":"Good Evening")}
 function nameOf(e){const n=(e||"").split("@")[0].replace(/[._]/g," ");return n.replace(/\b\w/g,c=>c.toUpperCase())}
@@ -226,6 +248,7 @@ function bindShell(){
   document.querySelectorAll("[data-grp-nav]").forEach(b=>b.onclick=()=>{const g=b.dataset.grpNav,x=NAV.find(n=>n&&n.g===g);const open=b.classList.contains("open");
     if(x.go&&groupOf(UI.view)!==g){UI.nav[g]=true;location.hash=x.go;return}UI.nav[g]=!open;render()});
   document.querySelectorAll(".nav").forEach(a=>a.addEventListener("click",()=>{UI.menu=false}));
+  bindTabbar();
   const tl=$("#toLatest");if(tl)tl.onclick=()=>{viewCycle(latestCycle().id);render()};
 }
 function alerts(){
@@ -834,7 +857,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
 
 /* ================= boot ================= */
 const ALIAS={import:"plan-import",reports:"reports-plan"};
-function route(){let h=(location.hash||"#dashboard").slice(1);h=ALIAS[h]||h;UI.view=VIEWS[h]?h:"dashboard";UI.menu=false;render();window.scrollTo(0,0)}
+function route(){UI.sheet=null;let h=(location.hash||"#dashboard").slice(1);h=ALIAS[h]||h;UI.view=VIEWS[h]?h:"dashboard";UI.menu=false;render();window.scrollTo(0,0)}
 function fbMsg(e){const c=(e&&e.code)||"";const M={"auth/invalid-credential":"Wrong email or password.","auth/wrong-password":"Wrong email or password.","auth/user-not-found":"No account with this email. Ask the admin to add you.","auth/invalid-email":"Enter a valid email address.","auth/email-already-in-use":"An account with this email already exists. Sign in instead.","auth/weak-password":"Use at least 6 characters for the password.","auth/operation-not-allowed":"Sign-up is turned off in Firebase. Turn on Email/Password in Authentication > Sign-in method.","auth/too-many-requests":"Too many attempts. Try again in a few minutes.","auth/network-request-failed":"No connection. Check your internet and try again.","auth/unauthorized-domain":"This website address is not allowed yet. Add it in Firebase: Authentication > Settings > Authorized domains.","permission-denied":"The database refused access. Publish firestore.rules in Firebase: Firestore > Rules.","failed-precondition":"The Firestore database is not created yet. Create it in Firebase: Firestore Database > Create database.","not-found":"The Firestore database is not created yet. Create it in Firebase: Firestore Database > Create database.","unavailable":"Could not reach the database. Check your connection and that Firestore is created."};return M[c]?t(M[c]):((e&&e.message)||String(e))}
 let ACCESS={role:"admin"};
 function renderWaiting(st){const rej=st==="rejected";

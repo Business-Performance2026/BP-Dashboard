@@ -129,7 +129,9 @@ const AR={
 "Approved users can view and edit everything. Section permissions come in a later version.":"المستخدمين الموافق عليهم يقدرون يشوفون ويعدلون كل شي. صلاحيات الأقسام في نسخة لاحقة.",
 "User approved":"تمت الموافقة على مستخدم",
 "User access removed":"تم إلغاء صلاحية مستخدم",
-"new account(s) waiting for your approval (Settings)":"حساب جديد بانتظار موافقتك (الإعدادات)"
+"new account(s) waiting for your approval (Settings)":"حساب جديد بانتظار موافقتك (الإعدادات)",
+"More":"المزيد",
+"Main menu":"القائمة الرئيسية"
 };
 let cur="en";
 const t=s=>cur==="ar"?(AR[s]!=null?AR[s]:s):s;
