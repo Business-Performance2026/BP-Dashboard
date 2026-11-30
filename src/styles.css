@@ -318,3 +318,19 @@ html[dir="rtl"] .nav.sub{padding:7px 40px 7px 12px}
 .crumb{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .crumb b{color:var(--navy)}
 .nav.sub.on{color:var(--navy);font-weight:600}
+/* collapsible menu groups */
+.nav.grp{cursor:pointer;font:inherit;font-size:14.5px}
+.nav.grp .chev-i{transition:transform .18s;opacity:.75}
+.nav.grp.open .chev-i{transform:rotate(90deg)}
+html[dir="rtl"] .nav.grp .chev-i{transform:scaleX(-1)}
+html[dir="rtl"] .nav.grp.open .chev-i{transform:rotate(90deg)}
+.navkids{display:none;margin:2px 0 4px}
+.navkids.open{display:block}
+.navkids .nav.sub{margin-top:0}
+/* header filter groups on the dashboard */
+.pgrp{display:flex;gap:6px;align-items:center;background:rgba(14,28,66,.62);border-radius:12px;padding:4px 6px 4px 10px;backdrop-filter:blur(2px)}
+html[dir="rtl"] .pgrp{padding:4px 10px 4px 6px}
+.pgrp>small{color:#fff;font-size:11.5px;font-weight:600;letter-spacing:.2px;white-space:nowrap;opacity:.9}
+.pgrp .pick{padding:6px 10px;font-size:13.5px}
+.rowtile.dim{opacity:.38}
+@media (max-width:760px){.pgrp{flex-wrap:wrap}}

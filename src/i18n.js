@@ -93,7 +93,11 @@ const AR={
 "PAM documents register (master Excel)":"سجل وثائق PAM (ملف الماستر)",
 "The Excel file uses your approved master form: All Documents, Summary and one sheet per section.":"ملف الإكسل بنفس نموذج الماستر المعتمد: All Documents وSummary وورقة لكل قسم.",
 "Choose the 12-Week Plan Word file (.docx).":"اختر ملف وورد خطة 12 أسبوع (.docx).",
-"Choose the PAM Documents Excel file (.xlsx).":"اختر ملف إكسل وثائق PAM (.xlsx)."
+"Choose the PAM Documents Excel file (.xlsx).":"اختر ملف إكسل وثائق PAM (.xlsx).",
+"Plan & progress":"الخطة والإنجاز",
+"Documents":"الوثائق",
+"All statuses":"كل الحالات",
+"Filtered":"مفلتر"
 };
 let cur="en";
 const t=s=>cur==="ar"?(AR[s]!=null?AR[s]:s):s;
