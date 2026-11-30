@@ -86,7 +86,14 @@ const AR={
 "The cycle number was not found in the file title. Check the cycle above before saving.":"ما لقيت رقم الدورة في عنوان الملف. تأكد من الدورة فوق قبل الحفظ.",
 "The file is cumulative: every sprint table in it is saved at once. Pick a sprint to see its changes.":"الملف تراكمي: كل جداول السبرنتات فيه تنحفظ مرة وحدة. اختر سبرنت لتشوف تغييراته.",
 "new cycle created":"تم إنشاء دورة جديدة",
-"The cumulative sprint progress form. The cycle number is read from the title, and every 'Sprint -N Execution Progress Report' table is saved. A new cycle is created automatically.":"نموذج إنجاز السبرنتات التراكمي. يُقرأ رقم الدورة من العنوان وتنحفظ كل جداول 'Sprint -N Execution Progress Report'، والدورة الجديدة تنشأ تلقائيا."
+"The cumulative sprint progress form. The cycle number is read from the title, and every 'Sprint -N Execution Progress Report' table is saved. A new cycle is created automatically.":"نموذج إنجاز السبرنتات التراكمي. يُقرأ رقم الدورة من العنوان وتنحفظ كل جداول 'Sprint -N Execution Progress Report'، والدورة الجديدة تنشأ تلقائيا.",
+"Import file":"استيراد ملف",
+"Attach file":"إرفاق ملف",
+"Cycle summary (all sprints)":"ملخص الدورة (كل السبرنتات)",
+"PAM documents register (master Excel)":"سجل وثائق PAM (ملف الماستر)",
+"The Excel file uses your approved master form: All Documents, Summary and one sheet per section.":"ملف الإكسل بنفس نموذج الماستر المعتمد: All Documents وSummary وورقة لكل قسم.",
+"Choose the 12-Week Plan Word file (.docx).":"اختر ملف وورد خطة 12 أسبوع (.docx).",
+"Choose the PAM Documents Excel file (.xlsx).":"اختر ملف إكسل وثائق PAM (.xlsx)."
 };
 let cur="en";
 const t=s=>cur==="ar"?(AR[s]!=null?AR[s]:s):s;

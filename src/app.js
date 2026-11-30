@@ -91,7 +91,7 @@ const Store={
 /* ================= state & calculations ================= */
 let S=null;                     // app data
 const VIEWS={},BIND={};
-const UI={view:"dashboard",cycle:null,sprint:null,open:{},docF:{section:"",type:"",focal:"",status:"",q:""},planF:{status:"",dep:""},rep:{type:"sprint",sprint:null},imp:null,menu:false};
+const UI={view:"dashboard",cycle:null,sprint:null,open:{},docF:{section:"",type:"",focal:"",status:"",q:""},planF:{status:"",dep:""},rep:{group:null,type:null,sprint:null},imp:null,menu:false};
 let saveTimer=null;
 function persist(msg){clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{try{await Store.save(S);toast(msg||t("Saved"))}catch(e){toast(t("Could not save: ")+fbMsg(e))}},350)}
 function log(text,kind){S.log=S.log||[];S.log.unshift({at:new Date().toISOString(),by:Store.user&&Store.user.email||"",text,kind:kind||"info"});S.log=S.log.slice(0,300)}
@@ -132,8 +132,8 @@ const sections=()=>{const order=["Asset Planning","Asset Engineering","Asset Per
 const uniq=k=>[...new Set(S.docs.map(d=>d[k]).filter(Boolean))].sort();
 
 /* ================= rendering shell ================= */
-const NAV=[["dashboard","home","Dashboard"],["plan","cal","12-Week Plan"],["docs","docs","PAM Documentation"],0,["reports","rep","Reports"],["import","up","Data Import"],["settings","set","Settings"]];
-const TITLES={dashboard:"Business Performance Overview",plan:"12-Week Plan",docs:"PAM Documentation",reports:"Reports",import:"Data Import",settings:"Settings"};
+const NAV=[["dashboard","home","Dashboard"],["plan","cal","12-Week Plan"],["plan-import","up","Import file",1],["docs","docs","PAM Documentation"],["docs-import","up","Attach file",1],0,["reports","rep","Reports"],["settings","set","Settings"]];
+const TITLES={dashboard:"Business Performance Overview",plan:"12-Week Plan","plan-import":"12-Week Plan · Import file",docs:"PAM Documentation","docs-import":"PAM Documentation · Attach file",reports:"Reports",settings:"Settings"};
 
 function render(){
   document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";
@@ -145,13 +145,13 @@ function render(){
   const sprintSel=`<label class="pick">${ic("layers")}<select id="pickCycle" aria-label="${t("Cycle")}">${cyclesDesc().map(c=>`<option value="${c.id}" ${c===C()?"selected":""}>${esc(c.name)}${c===latestCycle()?" · "+t("latest"):""}</option>`).join("")}</select></label><label class="pick">${ic("cal")}<select id="pickSprint" aria-label="${t("Sprint")}">${sprints().map(s=>`<option value="${s.n}" ${s.n===n?"selected":""}>${t("Sprint")} ${s.n}</option>`).join("")}</select></label>`;
   $("#root").innerHTML=`<div class="app ${UI.menu?"menu-open":""}">
   <aside class="side"><div class="brand">${LOGO(44)}<b>Business<br>Performance<br>Platform</b></div>
-   ${NAV.map(x=>x?`<a class="nav ${x[0]===v?"on":""}" href="#${x[0]}">${ic(x[1],19)}${t(x[2])}</a>`:"<hr>").join("")}
+   ${NAV.map(x=>x?`<a class="nav ${x[3]?"sub":""} ${x[0]===v?"on":""} ${!x[3]&&v.indexOf(x[0]+"-")===0?"par":""}" href="#${x[0]}">${ic(x[1],x[3]?16:19)}${t(x[2])}</a>`:"<hr>").join("")}
    <div class="mode">${Store.mode==="firebase"?`<b>${t("Live")}</b> · Firebase`:`<b>${t("Preview mode")}</b><br>${t("Data is saved in this browser only.")}`}</div>
    <div class="sky"></div></aside>
   <div class="main">
    <div class="banner ${big?"":"sm"}">
     <button class="ibtn menu-btn" id="menuBtn" aria-label="Menu">${ic("menu",20)}</button>
-    <div style="min-width:0">${big?`<div class="hi">${t(greet())}, ${esc(nameOf(Store.user.email))}</div>`:""}<h1>${t(TITLES[v])}</h1>
+    <div style="min-width:0">${big?`<div class="hi">${t(greet())}, ${esc(nameOf(Store.user.email))}</div>`:""}<h1>${TITLES[v].split(" · ").map(x=>t(x)).join(" · ")}</h1>
      <div class="meta">${esc(C().name)} &nbsp;|&nbsp; ${big?t("12-Week Plan"):`${t("Sprint")} ${n} · <span class="ltr">${esc(shortPeriod(sp))}</span>`}</div></div>
     <div class="right"><div class="icons">
       <button class="ibtn lang" id="langBtn" title="${lang==="en"?"العربية":"English"}">${ic("globe",17)}${lang==="en"?"عربي":"EN"}</button>
@@ -283,7 +283,7 @@ BIND.dashboard=()=>{
   document.querySelectorAll("[data-goal]").forEach(r=>r.onclick=()=>{UI.open={[r.dataset.goal]:true};location.hash="plan"});
   document.querySelectorAll("[data-dtype]").forEach(b=>b.onclick=()=>{UI.docF={section:"",type:b.dataset.dtype,focal:"",status:"",q:""};location.hash="docs"});
   document.querySelectorAll("[data-dsec]").forEach(b=>b.onclick=()=>{UI.docF={section:b.dataset.dsec,type:"",focal:"",status:"",q:""};location.hash="docs"});
-  document.querySelectorAll("[data-qa]").forEach(b=>b.onclick=()=>{const a=b.dataset.qa;if(a==="add")editGoal(null);else location.hash=a==="plan"?"plan":(a==="import"?"import":"reports")});
+  document.querySelectorAll("[data-qa]").forEach(b=>b.onclick=()=>{const a=b.dataset.qa;if(a==="add")editGoal(null);else{if(a==="report"){UI.rep.group="plan";UI.rep.type="sprint"}location.hash=a==="plan"?"plan":(a==="import"?"plan-import":"reports")}});
 };
 
 /* ================= 12-week plan ================= */
@@ -301,7 +301,7 @@ VIEWS.plan=()=>{
     <span class="sp"></span>
     ${n>1?`<button class="btn" id="copyPrev">${t("Copy from Sprint")} ${n-1}</button>`:""}
     <button class="btn" id="addGoal">${ic("plus",16)} ${t("Add project")}</button>
-    <a class="btn pri" href="#reports">${t("Preview report")}</a></div></div>
+    <a class="btn pri" href="#reports" id="prevRep">${t("Preview report")}</a></div></div>
     ${missing?`<div class="note warn">${missing} ${t("task(s) are due by this sprint but not complete and have no justification of delay. They are highlighted in red.")}</div>`:""}`;
   const items=list.map(g=>{const v=goalAvg(g,n),s=status(v,n),open=!!UI.open[g.id];
     const na=g.tasks.filter(tk=>pv(n,tk.id).v==null).length;
@@ -323,6 +323,7 @@ BIND.plan=()=>{
   $("#fSt").onchange=e=>{UI.planF.status=e.target.value;render()};
   $("#fDep").onchange=e=>{UI.planF.dep=e.target.value;render()};
   $("#addGoal").onclick=()=>editGoal(null);
+  $("#prevRep").onclick=()=>{UI.rep.group="plan";UI.rep.type="sprint";UI.rep.sprint=UI.sprint};
   const cp=$("#copyPrev");if(cp)cp.onclick=()=>confirmBox(t("Copy all progress and justifications from Sprint")+" "+(n-1)+" "+t("into Sprint")+" "+n+"? "+t("Current values in this sprint will be replaced."),()=>{C().progress[n]=clone(C().progress[n-1]||{});log(`${t("Sprint")} ${n}: ${t("copied from Sprint")} ${n-1}`);persist();render()});
   document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>editGoal(b.dataset.edit));
   const setP=(id,patch,msg)=>{C().progress[n]=C().progress[n]||{};C().progress[n][id]=Object.assign({v:0,j:""},C().progress[n][id],patch);persist(msg)};
@@ -382,7 +383,7 @@ BIND.docs=()=>{
   document.querySelectorAll("[data-cm]").forEach(i=>i.onchange=()=>{const d=S.docs.find(x=>x.id===i.dataset.cm);d.comment=i.value.trim();log(`${d.number}: ${t("comment")} "${d.comment}"`);persist()});
   document.querySelectorAll("[data-ed]").forEach(b=>b.onclick=()=>editDoc(b.dataset.ed));
   $("#addDoc").onclick=()=>editDoc(null);
-  $("#xlsOut").onclick=()=>exportDocsXlsx(docList());
+  $("#xlsOut").onclick=()=>exportDocsXlsx(docList()).catch(e=>{toast(t("Export failed: ")+e.message);console.error(e)});
 };
 function editDoc(id){
   const d=id?S.docs.find(x=>x.id===id):{id:"d"+Date.now(),focal:"",section:UI.docF.section||"",division:"PAM",sub:"",type:"",title:"",number:"",status:"Outdated",comment:""};
@@ -397,28 +398,87 @@ function editDoc(id){
     if(!id)S.docs.push(d);log(`${id?t("Document edited"):t("Document added")}: ${d.number} ${d.title}`);persist();render();return true});
   const del=$("#dDel");if(del)del.onclick=()=>{closeModal();confirmBox(t("Delete this document?"),()=>{S.docs=S.docs.filter(x=>x.id!==id);log(`${t("Document deleted")}: ${d.number} ${d.title}`,"warn");persist();render()})};
 }
-function exportDocsXlsx(list){
-  const rows=list.map((d,i)=>({"#":i+1,"Focal Point":d.focal,"Section":d.section,"Division":d.division,"Sub-Division":d.sub,"Document Type":d.type,"Document Title":d.title,"Document Number":d.number,"Status":d.status,"Comment":d.comment||""}));
-  const wb=XLSX.utils.book_new();const ws=XLSX.utils.json_to_sheet(rows);ws["!cols"]=[{wch:4},{wch:28},{wch:18},{wch:9},{wch:16},{wch:14},{wch:60},{wch:16},{wch:10},{wch:30}];
-  XLSX.utils.book_append_sheet(wb,ws,"All Documents");
-  sections().forEach(s=>{const r=rows.filter(x=>x.Section===s);if(r.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(r),s.slice(0,31))});
-  const out=XLSX.write(wb,{bookType:"xlsx",type:"array"});download(new Blob([out],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),`PAM Documents ${today()}.xlsx`);
+const xq=v=>String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,"");
+const xcol=i=>String.fromCharCode(65+i);
+// Fill the approved master workbook (All Documents + Summary + section sheets) and keep its styles, dropdown and formulas
+async function exportDocsXlsx(list){
+  if(!window.TEMPLATE_XLSX_B64)throw new Error("Excel template missing");
+  const zip=await JSZip.loadAsync(Uint8Array.from(atob(window.TEMPLATE_XLSX_B64),ch=>ch.charCodeAt(0)));
+  const wbx=await zip.file("xl/workbook.xml").async("string"),rels=await zip.file("xl/_rels/workbook.xml.rels").async("string");
+  const sheets={};wbx.replace(/<sheet name="([^"]+)" sheetId="\d+"[^>]*r:id="(rId\d+)"\/>/g,(m,nm,rid)=>{const tg=(rels.match(new RegExp('Id="'+rid+'"[^>]*Target="([^"]+)"'))||rels.match(new RegExp('Target="([^"]+)"[^>]*Id="'+rid+'"'))||[])[1];if(tg)sheets[nm.replace(/&amp;/g,"&")]="xl/"+tg.replace(/^\/?xl\//,"");return m});
+  const docs=list,N=docs.length,cols=["focal","section","division","sub","type","title","number","status","comment"];
+  const istr=(ref,s,v)=>v===""||v==null?`<c r="${ref}" s="${s}"/>`:`<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${xq(v)}</t></is></c>`;
+  const rowOpen=(r,ht)=>`<row r="${r}" customFormat="false" ht="${ht||15}" hidden="false" customHeight="false" outlineLevel="0" collapsed="false">`;
+  const setRange=(x,last)=>x.replace(/<dimension ref="A1:J\d+"\/>/,`<dimension ref="A1:J${last}"/>`).replace(/<autoFilter ref="A1:J\d+">/,`<autoFilter ref="A1:J${last}">`).replace(/sqref="I2:I\d+"/g,`sqref="I2:I${last}"`);
+  let wbNew=wbx;const lastOf={};
+  // each section has its own row colours in the master: read them from row 2 of its sheet
+  const secStyle={};for(const nm of Object.keys(sheets)){if(nm==="All Documents"||nm==="Summary")continue;const x=await zip.file(sheets[nm]).async("string");const r2=(x.match(/<row r="2"[\s\S]*?<\/row>/)||[""])[0];const st=[];r2.replace(/<c r="([A-J])2" s="(\d+)"/g,(m,c,v)=>{st[c.charCodeAt(0)-65]=v;return m});if(st.length===10)secStyle[nm]=st}
+  const styleOf=sec=>secStyle[sec]||["2","2","2","2","2","2","3","2","33","3"];
+  // All Documents
+  {const f=sheets["All Documents"];let x=await zip.file(f).async("string");const head=x.match(/<row r="1"[\s\S]*?<\/row>/)[0];
+    const rows=docs.map((d,i)=>{const r=i+2,st=styleOf(d.section).slice();st[8]="4";return rowOpen(r)+`<c r="A${r}" s="${st[0]}" t="n"><v>${i+1}</v></c>`+cols.map((k,j)=>istr(xcol(j+1)+r,st[j+1],d[k]||(k==="division"?"PAM":""))).join("")+"</row>"}).join("");
+    x=x.replace(/<sheetData>[\s\S]*<\/sheetData>/,`<sheetData>${head}${rows}</sheetData>`);x=setRange(x,N+1);lastOf["All Documents"]=N+1;zip.file(f,x)}
+  // section sheets (formula-linked to All Documents by title)
+  for(const nm of Object.keys(sheets)){if(nm==="All Documents"||nm==="Summary")continue;const f=sheets[nm];let x=await zip.file(f).async("string");const head=x.match(/<row r="1"[\s\S]*?<\/row>/)[0];
+    const sd=docs.filter(d=>d.section===nm);const ref=c=>`INDEX(&apos;All Documents&apos;!$${c}$2:$${c}$500,MATCH($G{R},&apos;All Documents&apos;!$G$2:$G$500,0))`;
+    const fc=(c,r,s,val,wrap)=>`<c r="${c}${r}" s="${s}" t="str"><f aca="false">${(wrap?`IF(${ref(c)}=&quot;&quot;,&quot;&quot;,${ref(c)})`:ref(c)).replace(/\{R\}/g,r)}</f><v>${xq(val)}</v></c>`;
+    const q=styleOf(nm);const rows=sd.map((d,i)=>{const r=i+2;return rowOpen(r)+`<c r="A${r}" s="${q[0]}" t="n"><v>${i+1}</v></c>`+fc("B",r,q[1],d.focal)+fc("C",r,q[2],d.section)+fc("D",r,q[3],d.division||"PAM")+fc("E",r,q[4],d.sub)+fc("F",r,q[5],d.type)+istr("G"+r,q[6],d.title)+fc("H",r,q[7],d.number)+fc("I",r,q[8],d.status)+fc("J",r,q[9],d.comment||"",true)+"</row>"}).join("");
+    x=x.replace(/<sheetData>[\s\S]*<\/sheetData>/,`<sheetData>${head}${rows}</sheetData>`);x=setRange(x,Math.max(1,sd.length+1));lastOf[nm]=Math.max(1,sd.length+1);zip.file(f,x)}
+  // Summary: refresh cached values of its formulas
+  {const f=sheets["Summary"];if(f){let x=await zip.file(f).async("string");const val={};const colKey={C:"section",F:"type",I:"status"};
+    const cnt=crit=>docs.filter(d=>crit.every(([k,v])=>String(d[k]||"")===v)).length;
+    x=x.replace(/<c r="([A-Z]+)(\d+)"([^>]*)><f aca="false">([^<]*)<\/f><v>[^<]*<\/v><\/c>/g,(m,cl,rw,attrs,fm)=>{let v=0;const F=fm.replace(/&apos;/g,"'").replace(/&quot;/g,'"');
+      if(/^COUNTIFS/.test(F)){const crit=[];F.replace(/!\$([A-Z])\$2:\$[A-Z]\$500,"([^"]*)"/g,(mm,c,vv)=>{crit.push([colKey[c]||c,vv]);return mm});v=cnt(crit)}
+      else if(/^SUM\(([A-Z])(\d+):([A-Z])(\d+)\)/.test(F)){const [,c1,r1,c2,r2]=F.match(/^SUM\(([A-Z])(\d+):([A-Z])(\d+)\)/);for(let c=c1.charCodeAt(0);c<=c2.charCodeAt(0);c++)for(let r=+r1;r<=+r2;r++)v+=val[String.fromCharCode(c)+r]||0}
+      else if(/^IFERROR\(([A-Z]+\d+)\/\(([A-Z]+\d+)\+([A-Z]+\d+)\),0\)/.test(F)){const [,a1,b1,c1]=F.match(/^IFERROR\(([A-Z]+\d+)\/\(([A-Z]+\d+)\+([A-Z]+\d+)\),0\)/);const den=(val[b1]||0)+(val[c1]||0);v=den?(val[a1]||0)/den:0}
+      val[cl+rw]=v;return `<c r="${cl}${rw}"${attrs}><f aca="false">${fm}</f><v>${v}</v></c>`});zip.file(f,x)}}
+  // filter ranges + recalculate when opened
+  Object.entries(lastOf).forEach(([nm,last])=>{const q=nm.includes(" ")?`&apos;${xq(nm)}&apos;`:xq(nm);wbNew=wbNew.replace(new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"!\\$A\\$1:\\$J\\$\\d+"),`${q}!$A$1:$J$${last}`)});
+  wbNew=wbNew.replace(/<calcPr([^>]*?)\/>/,(m,a)=>`<calcPr${a.replace(/\s*fullCalcOnLoad="[^"]*"/,"")} fullCalcOnLoad="1"/>`);
+  zip.file("xl/workbook.xml",wbNew);
+  const blob=await zip.generateAsync({type:"blob",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+  download(blob,`PAM Documents ${today()}.xlsx`);
 }
 
 /* ================= reports ================= */
+// Reports hub: pick 12-Week Plan or PAM Documents, then a report inside it
+const REPORTS={plan:[["sprint","Sprint progress report (CEO form)"],["cycle","Cycle summary (all sprints)"]],docs:[["docs","PAM documents status"],["docsxl","PAM documents register (master Excel)"]]};
 VIEWS.reports=()=>{
-  const R=UI.rep;if(!R.sprint)R.sprint=UI.sprint;const n=R.sprint;
+  const R=UI.rep;
+  if(!R.group){const tile=(g,icon,title,sub)=>`<button class="hubtile" data-grp="${g}">${ic(icon,34)}<b>${t(title)}</b><small>${sub}</small><span>${REPORTS[g].map(x=>"• "+t(x[1])).join("<br>")}</span></button>`;
+    const upd=S.docs.filter(d=>d.status==="Updated").length;
+    return `<div class="hub">${tile("plan","cal","12-Week Plan",`${esc(C().name)} · ${t("Sprint")} ${UI.sprint}`)}${tile("docs","docs","PAM Documentation",`${S.docs.length} ${t("documents")} · ${upd} ${t("updated")}`)}</div>`}
+  if(!REPORTS[R.group].some(x=>x[0]===R.type))R.type=REPORTS[R.group][0][0];
+  if(!R.sprint)R.sprint=UI.sprint;const n=R.sprint;
   const missing=C().goals.reduce((a,g)=>a.concat(g.tasks.map((tk,i)=>needsJust(n,tk.id)?`${g.no}.${i+1}`:null).filter(Boolean)),[]);
-  const opts=`<div class="card"><div class="field"><label>${t("Report")}</label>
-    <button class="radio ${R.type==="sprint"?"on":""}" data-rt="sprint"><i></i>${t("Sprint progress report (CEO form)")}</button>
-    <button class="radio ${R.type==="docs"?"on":""}" data-rt="docs"><i></i>${t("PAM documents status")}</button></div>
-    ${R.type==="sprint"?`<div class="field" style="margin-top:8px"><label for="rSp">${t("Sprint")}</label><select class="in" id="rSp">${sprints().map(s=>`<option value="${s.n}" ${s.n===n?"selected":""}>${t("Sprint")} ${s.n} · ${esc(fmtDate(s.start))} – ${esc(fmtDate(s.end))}</option>`).join("")}</select></div>
+  const crumb=`<div class="crumb"><button class="btn sm" id="repBack">← ${t("Reports")}</button><b>${t(R.group==="plan"?"12-Week Plan":"PAM Documentation")}</b></div>`;
+  let actions="";
+  if(R.type==="sprint")actions=`<div class="field" style="margin-top:8px"><label for="rSp">${t("Sprint")} · ${esc(C().name)}</label><select class="in" id="rSp">${sprints().map(s=>`<option value="${s.n}" ${s.n===n?"selected":""}>${t("Sprint")} ${s.n} · ${esc(fmtDate(s.start))} – ${esc(fmtDate(s.end))}</option>`).join("")}</select></div>
     ${missing.length?`<div class="note warn" style="margin-top:12px">${missing.length} ${t("task(s) due but not complete have no justification")} (${missing.slice(0,6).join(", ")}${missing.length>6?"…":""}). ${t("Add them before submitting.")}</div>`:`<div class="note" style="margin-top:12px">${t("All due tasks that are not complete have a justification.")}</div>`}
     <div style="display:grid;gap:8px;margin-top:14px"><button class="btn pri" id="wordOut" style="justify-content:center">${t("Export Word (.docx)")}</button><button class="btn" id="pdfOut" style="justify-content:center">${t("Print / Save as PDF")}</button></div>
-    <p style="font-size:12px;color:var(--mut);margin:10px 0 0">${t("The Word file is built from your original form, so the layout stays the same.")}</p>`
-    :`<div style="display:grid;gap:8px;margin-top:14px"><button class="btn pri" id="xlsOut2" style="justify-content:center">${t("Export Excel (.xlsx)")}</button><button class="btn" id="pdfOut" style="justify-content:center">${t("Print / Save as PDF")}</button></div>`}</div>`;
-  return `<div class="rep">${opts}<div class="paper-wrap">${R.type==="sprint"?sprintPaper(n):docsPaper()}</div></div>`;
+    <p style="font-size:12px;color:var(--mut);margin:10px 0 0">${t("The Word file is built from your original form, so the layout stays the same.")}</p>`;
+  else if(R.type==="cycle")actions=`<div style="display:grid;gap:8px;margin-top:14px"><button class="btn pri" id="cycXl" style="justify-content:center">${t("Export Excel (.xlsx)")}</button><button class="btn" id="pdfOut" style="justify-content:center">${t("Print / Save as PDF")}</button></div>`;
+  else actions=`<div style="display:grid;gap:8px;margin-top:14px"><button class="btn pri" id="xlsOut2" style="justify-content:center">${t("Export Excel (.xlsx)")}</button>${R.type==="docs"?`<button class="btn" id="pdfOut" style="justify-content:center">${t("Print / Save as PDF")}</button>`:""}</div>
+    <p style="font-size:12px;color:var(--mut);margin:10px 0 0">${t("The Excel file uses your approved master form: All Documents, Summary and one sheet per section.")}</p>`;
+  const opts=`<div class="card">${crumb}<div class="field" style="margin-top:12px"><label>${t("Report")}</label>${REPORTS[R.group].map(x=>`<button class="radio ${R.type===x[0]?"on":""}" data-rt="${x[0]}"><i></i>${t(x[1])}</button>`).join("")}</div>${actions}</div>`;
+  const paper=R.type==="sprint"?sprintPaper(n):(R.type==="cycle"?cyclePaper():(R.type==="docs"?docsPaper():registerPaper()));
+  return `<div class="rep">${opts}<div class="paper-wrap">${paper}</div></div>`;
 };
+function cycleRows(){const sp=sprints();return C().goals.map(g=>({g,vals:sp.map(s=>sprintHasData(s.n)?goalAvg(g,s.n):null)}))}
+function cyclePaper(){const c=C(),sp=sprints(),rows=cycleRows();const r2=v=>v==null?"–":(Math.round(v*10)/10)+"%";
+  return `<div class="paper"><div class="t1">${esc(c.title)}<br>${t("Cycle summary (all sprints)")}</div>
+   <table class="wt"><tr><th style="width:4%">No.</th><th>Goals</th><th style="width:11%">Dependencies</th>${sp.map(s=>`<th style="width:7%">Sprint ${s.n}</th>`).join("")}</tr>
+   ${rows.map(r=>`<tr><td class="c">${r.g.no}</td><td>${esc(r.g.title)}</td><td class="c">${esc(r.g.dep)}</td>${r.vals.map(v=>`<td class="c">${r2(v)}</td>`).join("")}</tr>`).join("")}
+   <tr><td></td><td><b>Overall average</b></td><td></td>${sp.map(s=>`<td class="c"><b>${sprintHasData(s.n)?r2(cycleAvg(s.n)):"–"}</b></td>`).join("")}</tr>
+   <tr><td></td><td style="color:#56627A">Target</td><td></td>${sp.map(s=>`<td class="c" style="color:#56627A">${r2(target(s.n))}</td>`).join("")}</tr></table></div>`}
+function exportCycleXlsx(){const c=C(),sp=sprints();const rows=cycleRows().map(r=>{const o={"No.":r.g.no,"Goal":r.g.title,"Dependencies":r.g.dep};sp.forEach((s,i)=>o["Sprint "+s.n]=r.vals[i]==null?"":Math.round(r.vals[i]*100)/100);return o});
+  const tot={"No.":"","Goal":"Overall average","Dependencies":""};sp.forEach(s=>tot["Sprint "+s.n]=sprintHasData(s.n)?Math.round(cycleAvg(s.n)*100)/100:"");rows.push(tot);
+  const tasks=[];c.goals.forEach(g=>g.tasks.forEach((tk,i)=>{const o={"Task":`${g.no}.${i+1}`,"Goal":g.title,"Title":tk.title};sp.forEach(s=>{const p=sprintHasData(s.n)?pv(s.n,tk.id):null;o["Sprint "+s.n]=p?(p.v==null?"-":p.v):"";o["Justification S"+s.n]=p&&p.j||""});tasks.push(o)}));
+  const wb=XLSX.utils.book_new();const ws=XLSX.utils.json_to_sheet(rows);ws["!cols"]=[{wch:5},{wch:60},{wch:16}].concat(sp.map(()=>({wch:10})));XLSX.utils.book_append_sheet(wb,ws,"Goals by sprint");
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(tasks),"Tasks by sprint");
+  download(new Blob([XLSX.write(wb,{bookType:"xlsx",type:"array"})],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),`12 Weeks Plan ${c.name} summary.xlsx`)}
+function registerPaper(){const rows=S.docs.map((d,i)=>`<tr><td class="c">${i+1}</td><td>${esc(d.focal)}</td><td>${esc(d.section)}</td><td class="c">${esc(d.division)}</td><td>${esc(d.sub)}</td><td>${esc(d.type)}</td><td>${esc(d.title)}</td><td>${esc(d.number)}</td><td class="c" style="${d.status==="Updated"?"background:#D9F2DE;color:#1E6B2F":""}">${esc(d.status)}</td><td>${esc(d.comment||"")}</td></tr>`).join("");
+  return `<div class="paper"><div class="t1">All Documents</div><table class="wt"><tr><th>#</th><th>Focal Point</th><th>Section</th><th>Division</th><th>Sub-Division</th><th>Document Type</th><th>Document Title</th><th>Document Number</th><th>Status</th><th>Comment</th></tr>${rows}</table></div>`}
 function sprintPaper(n){
   const sp=sprints().find(s=>s.n===n),c=C();let body="";
   C().goals.forEach(g=>{const avg=goalAvg(g,n);g.tasks.forEach((tk,i)=>{const p=pv(n,tk.id);
@@ -437,11 +497,14 @@ function docsPaper(){
    <table class="wt"><tr><th>#</th><th>Section</th><th>Focal Point</th><th>Type</th><th>Document Title</th><th>Number</th><th>Status</th><th>Comment</th></tr>${rows}</table></div>`;
 }
 BIND.reports=()=>{
+  document.querySelectorAll("[data-grp]").forEach(b=>b.onclick=()=>{UI.rep.group=b.dataset.grp;UI.rep.type=null;render()});
+  const bk=$("#repBack");if(bk)bk.onclick=()=>{UI.rep.group=null;render()};
+  const cx=$("#cycXl");if(cx)cx.onclick=()=>exportCycleXlsx();
   document.querySelectorAll("[data-rt]").forEach(b=>b.onclick=()=>{UI.rep.type=b.dataset.rt;render()});
   const s=$("#rSp");if(s)s.onchange=e=>{UI.rep.sprint=+e.target.value;render()};
   const w=$("#wordOut");if(w)w.onclick=async()=>{w.disabled=true;try{await exportSprintDocx(UI.rep.sprint);toast(t("Word file ready"))}catch(e){toast(t("Export failed: ")+e.message);console.error(e)}w.disabled=false};
   const p=$("#pdfOut");if(p)p.onclick=()=>window.print();
-  const x=$("#xlsOut2");if(x)x.onclick=()=>exportDocsXlsx(S.docs);
+  const x=$("#xlsOut2");if(x)x.onclick=()=>exportDocsXlsx(S.docs).catch(e=>{toast(t("Export failed: ")+e.message);console.error(e)});
 };
 
 /* ---- Word export: fill the original form (template.docx) ---- */
@@ -571,7 +634,9 @@ function applyPlanImport(){const I=UI.imp;let cyc=S.cycles.find(c=>c.no===I.cycl
   viewCycle(cyc.id);UI.sprint=I.sprints[I.sprints.length-1];toast(`${c} ${t("changes saved")}`);
 }
 async function importFile(file){
-  const name=file.name.toLowerCase();
+  const name=file.name.toLowerCase(),M=UI.impMode||"plan";
+  if(M==="plan"&&!/\.(docx|pdf)$/.test(name))throw new Error(t("Choose the 12-Week Plan Word file (.docx)."));
+  if(M==="docs"&&!/\.(xlsx|xls|csv)$/.test(name))throw new Error(t("Choose the PAM Documents Excel file (.xlsx)."));
   if(name.endsWith(".docx")){
     const P=parsePlanDocx(await readDocx(file),file.name);
     const no=P.meta.no||C().no;
@@ -588,14 +653,15 @@ async function importFile(file){
   }else if(name.endsWith(".pdf")){throw new Error(t("PDF import is planned for the next version. Please use the Word or Excel file for now."))}
   else throw new Error(t("Unsupported file. Use Word (.docx) or Excel (.xlsx)."));
 }
+VIEWS["plan-import"]=()=>{UI.impMode="plan";if(UI.imp&&UI.imp.kind!=="plan")UI.imp=null;return VIEWS.import()};
+VIEWS["docs-import"]=()=>{UI.impMode="docs";if(UI.imp&&UI.imp.kind!=="docs")UI.imp=null;return VIEWS.import()};
+BIND["plan-import"]=()=>BIND.import();BIND["docs-import"]=()=>BIND.import();
 VIEWS.import=()=>{
-  const I=UI.imp;
-  const left=`<div class="grid" style="gap:16px"><div class="card"><h3>${t("File")}</h3><label class="drop" id="drop" for="fileIn">${ic("up",30)}<b style="color:var(--navy)">${t("Drop a file here or click to choose")}</b>
-     <div class="fmt"><span class="dep">Word .docx</span><span class="dep">Excel .xlsx</span><span class="dep" title="${t("Next version")}">PDF (${t("next version")})</span></div></label><input type="file" id="fileIn" accept=".docx,.xlsx,.xls,.csv,.pdf" hidden>
-     ${I?`<div style="margin-top:12px;font-size:13px"><b>${esc(I.file)}</b></div>`:""}</div>
-   <div class="card"><h3>${t("What you can import")}</h3><div style="font-size:13px;color:var(--mut);display:grid;gap:8px">
-     <div><b style="color:var(--navy)">${t("12-Week Plan (Word)")}</b><br>${t("The cumulative sprint progress form. The cycle number is read from the title, and every 'Sprint -N Execution Progress Report' table is saved. A new cycle is created automatically.")}</div>
-     <div><b style="color:var(--navy)">${t("PAM Documents (Excel)")}</b><br>${t("The master sheet with a 'Document Title' column. Documents are matched by title and number.")}</div></div></div></div>`;
+  const I=UI.imp,M=UI.impMode||"plan";
+  const left=`<div class="grid" style="gap:16px"><div class="card"><h3>${M==="plan"?t("12-Week Plan (Word)"):t("PAM Documents (Excel)")}</h3><label class="drop" id="drop" for="fileIn">${ic("up",30)}<b style="color:var(--navy)">${t("Drop a file here or click to choose")}</b>
+     <div class="fmt">${M==="plan"?`<span class="dep">Word .docx</span><span class="dep" title="${t("Next version")}">PDF (${t("next version")})</span>`:`<span class="dep">Excel .xlsx</span>`}</div></label><input type="file" id="fileIn" accept="${M==="plan"?".docx,.pdf":".xlsx,.xls,.csv"}" hidden>
+     ${I?`<div style="margin-top:12px;font-size:13px"><b>${esc(I.file)}</b></div>`:""}
+     <div style="font-size:13px;color:var(--mut);margin-top:14px">${M==="plan"?t("The cumulative sprint progress form. The cycle number is read from the title, and every 'Sprint -N Execution Progress Report' table is saved. A new cycle is created automatically."):t("The master sheet with a 'Document Title' column. Documents are matched by title and number.")}</div></div></div>`;
   let right=`<div class="card empty">${t("Choose a file to see what will change before anything is saved.")}</div>`;
   if(I&&I.kind==="plan"){
     const P=planPreview(),n=I.sel,ch=P.per[n]||[];const total=I.sprints.reduce((a,x)=>a+(P.per[x]||[]).filter(c=>!I.skip[x+"|"+c.key]).length,0);
@@ -698,7 +764,7 @@ function confirmBox(msg,yes){modal(t("Please confirm"),`<p style="margin:0">${es
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
 
 /* ================= boot ================= */
-function route(){const h=(location.hash||"#dashboard").slice(1);UI.view=VIEWS[h]?h:"dashboard";UI.menu=false;render();window.scrollTo(0,0)}
+function route(){let h=(location.hash||"#dashboard").slice(1);if(h==="import")h="plan-import";UI.view=VIEWS[h]?h:"dashboard";UI.menu=false;render();window.scrollTo(0,0)}
 function fbMsg(e){const c=(e&&e.code)||"";const M={"auth/invalid-credential":"Wrong email or password.","auth/wrong-password":"Wrong email or password.","auth/user-not-found":"No account with this email. Ask the admin to add you.","auth/invalid-email":"Enter a valid email address.","auth/too-many-requests":"Too many attempts. Try again in a few minutes.","auth/network-request-failed":"No connection. Check your internet and try again.","auth/unauthorized-domain":"This website address is not allowed yet. Add it in Firebase: Authentication > Settings > Authorized domains.","permission-denied":"The database refused access. Publish firestore.rules in Firebase: Firestore > Rules.","failed-precondition":"The Firestore database is not created yet. Create it in Firebase: Firestore Database > Create database.","not-found":"The Firestore database is not created yet. Create it in Firebase: Firestore Database > Create database.","unavailable":"Could not reach the database. Check your connection and that Firestore is created."};return M[c]?t(M[c]):((e&&e.message)||String(e))}
 async function boot(){try{S=await Store.load()}catch(e){console.error(e);S=null;$("#root").innerHTML=`<div style="max-width:560px;margin:80px auto;padding:0 16px"><div class="card"><h3>${t("Could not open the data")}</h3><div class="note bad">${esc(fbMsg(e))}</div><div class="toolbar" style="margin-top:14px"><button class="btn pri" onclick="location.reload()">${t("Try again")}</button></div></div></div>`;return}
   S=migrate(S);if(!S||!S.cycles||!S.cycles.length)S=migrate(clone(window.SEED));
@@ -707,6 +773,6 @@ window.addEventListener("hashchange",route);
 (async()=>{
   try{await Store.init()}catch(e){console.error(e);toast("Firebase could not load. Using preview mode.")}
   Store.onAuth(async u=>{if(u){await boot()}else{S=null;render()}});
-  const h=(location.hash||"").slice(1);if(VIEWS[h])UI.view=h;
+  let h=(location.hash||"").slice(1);if(h==="import")h="plan-import";if(VIEWS[h])UI.view=h;
 })();
 })();
