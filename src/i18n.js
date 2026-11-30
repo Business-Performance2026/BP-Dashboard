@@ -97,7 +97,9 @@ const AR={
 "Plan & progress":"الخطة والإنجاز",
 "Documents":"الوثائق",
 "All statuses":"كل الحالات",
-"Filtered":"مفلتر"
+"Filtered":"مفلتر",
+"PAM Documentation – Cumulative Progress":"وثائق PAM – الإنجاز التراكمي",
+"goal":"الهدف"
 };
 let cur="en";
 const t=s=>cur==="ar"?(AR[s]!=null?AR[s]:s):s;

@@ -334,3 +334,9 @@ html[dir="rtl"] .pgrp{padding:4px 10px 4px 6px}
 .pgrp .pick{padding:6px 10px;font-size:13.5px}
 .rowtile.dim{opacity:.38}
 @media (max-width:760px){.pgrp{flex-wrap:wrap}}
+.g2c{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media (max-width:760px){.g2c{grid-template-columns:minmax(0,1fr)}}
+/* dashboard: cards in a row share the same height and fill it */
+.g3b>.card{display:flex;flex-direction:column}
+.g3b>.card>.rows{flex:1;grid-auto-rows:1fr}
+.g3b>.card>.scrolly{flex:1}

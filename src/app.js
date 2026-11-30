@@ -290,24 +290,24 @@ VIEWS.dashboard=()=>{
     pts.forEach(p=>{g+=`<circle cx="${x(p[0])}" cy="${y(p[1])}" r="4" fill="#fff" stroke="#1E63C8" stroke-width="2"/>`});
     const lp=pts[pts.length-1];const bx=Math.min(x(lp[0])-26,W-R-52);g+=`<rect x="${bx}" y="${y(lp[1])-30}" width="52" height="21" rx="4" fill="#1E63C8"/><text x="${bx+26}" y="${y(lp[1])-15}" font-size="12.5" font-weight="700" fill="#fff" text-anchor="middle">${fmt(lp[1])}</text>`}
   const cum=`<div class="card"><h3>${t("12-Week Plan – Cumulative Progress")}<span class="aside">– – ${t("planned")}</span></h3><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${t("Cumulative progress")}" style="direction:ltr">${g}</svg></div>`;
-  const okI='<svg width="18" height="18" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="#2E9E44"/><path d="M6 10.2l2.7 2.6L14 7.5" stroke="#fff" stroke-width="2" fill="none"/></svg>';
-  const wnI='<svg width="18" height="18" viewBox="0 0 20 20"><path d="M10 2l8.5 15h-17z" fill="#E8821E"/><path d="M10 8v4.2M10 14.5v.2" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>';
-  const inI=`<span style="color:#1E63C8">${ic("edit",18)}</span>`;
-  let ups=(S.log||[]).slice(0,5).map(l=>({i:l.kind==="warn"?wnI:(l.kind==="ok"?okI:inI),text:l.text,when:new Date(l.at).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}));
-  if(ups.length<5){const extra=[];C().goals.forEach(g=>g.tasks.forEach((tk,i)=>{const p=pv(n,tk.id);if(p.j)extra.push({i:wnI,text:`${g.no}.${i+1} ${tk.title}: ${p.j}`,when:`${t("Sprint")} ${n}`})}));
-    C().goals.forEach(g=>{if((goalAvg(g,n)||0)>=99.95)extra.push({i:okI,text:`${g.title} – ${t("completed")}`,when:`${t("Sprint")} ${n}`})});ups=ups.concat(extra).slice(0,5)}
-  const ru=`<div class="card"><h3>${t("Recent Updates")}</h3><div class="upd">${ups.length?ups.map(u=>`<div>${u.i}<span>${esc(u.text)}</span><small>${esc(u.when)}</small></div>`).join(""):`<div class="empty">${t("No updates yet.")}</div>`}</div></div>`;
-  const qa=`<div class="card"><h3>${t("Quick Actions")}</h3><div class="qa">
-    <button data-qa="add">${ic("plus",26)}${t("Add Project")}</button><button data-qa="plan">${ic("layers",26)}${t("Update Progress")}</button>
-    <button data-qa="import">${ic("up",26)}<span>${t("Import Data")}<small>(Word / Excel)</small></span></button><button data-qa="report">${ic("rep",26)}<span>${t("Generate Report")}<small>(${t("CEO Format")})</small></span></button></div></div>`;
-  return `${kpis}<div class="grid g3a">${cyc}${chev}${docd}</div><div class="grid g3b">${ptab}${dtype}${dsec}</div><div class="grid g3c">${cum}${ru}${qa}</div>`;
+  // PAM documents: cumulative share of updated documents, week by week (last 12 weeks)
+  const docCum=(()=>{const W2=520,H2=230,L2=40,R2=16,T2=26,B2=28,NW=12,end=today();const wk=Array.from({length:NW+1},(_,i)=>addDays(end,-7*(NW-i)));
+    const val=e=>tot?DD.filter(d=>d.status==="Updated"&&(!d.changed||d.changed<=e)).length/tot*100:0;
+    const pts=wk.map((e,i)=>[i,val(e)]),cw=W2-L2-R2,chh=H2-T2-B2,x=i=>L2+i*(cw/NW),y=v=>T2+chh-(v/100)*chh;let g="";
+    [0,20,40,60,80,100].forEach(v=>{g+=`<line x1="${L2}" x2="${W2-R2}" y1="${y(v)}" y2="${y(v)}" stroke="#E8ECF2"/><text x="${L2-8}" y="${y(v)+4}" font-size="11" fill="#14244A" text-anchor="end">${v}%</text>`});
+    wk.forEach((e,i)=>{if(i%2===0)g+=`<text x="${x(i)}" y="${H2-8}" font-size="10.5" fill="#14244A" text-anchor="${i===NW?"end":(i===0?"start":"middle")}">${esc(fmtDate(e))}</text>`});
+    g+=`<line x1="${L2}" x2="${W2-R2}" y1="${y(100)}" y2="${y(100)}" stroke="#9AA6BA" stroke-width="1.4" stroke-dasharray="5 4"/>`;
+    g+=`<path d="M${x(0)},${y(0)} ${pts.map(p=>`L${x(p[0])},${y(p[1])}`).join(" ")} L${x(NW)},${y(0)}Z" fill="#2E9E44" opacity=".16"/><polyline points="${pts.map(p=>x(p[0])+","+y(p[1])).join(" ")}" fill="none" stroke="#24903A" stroke-width="2.6"/>`;
+    pts.forEach((p,i)=>{if(i===NW||i===0||pts[i-1][1]!==p[1])g+=`<circle cx="${x(p[0])}" cy="${y(p[1])}" r="3.6" fill="#fff" stroke="#24903A" stroke-width="2"/>`});
+    const lp=pts[NW];const bx=Math.min(x(NW)-26,W2-R2-52);g+=`<rect x="${bx}" y="${Math.max(2,y(lp[1])-30)}" width="52" height="21" rx="4" fill="#24903A"/><text x="${bx+26}" y="${Math.max(2,y(lp[1])-30)+15}" font-size="12.5" font-weight="700" fill="#fff" text-anchor="middle">${Math.round(lp[1])}%</text>`;
+    return `<div class="card"><h3>${t("PAM Documentation – Cumulative Progress")}<span class="aside">${DS?esc(DS)+" · ":""}${upd} / ${tot} ${t("updated")} · – – ${t("goal")} 100%</span></h3><svg viewBox="0 0 ${W2} ${H2}" width="100%" role="img" aria-label="${t("PAM Documentation – Cumulative Progress")}" style="direction:ltr">${g}</svg></div>`})();
+  return `${kpis}<div class="grid g3a">${cyc}${chev}${docd}</div><div class="grid g3b">${ptab}${dtype}${dsec}</div><div class="grid g2c">${cum}${docCum}</div>`;
 };
 BIND.dashboard=()=>{
   document.querySelectorAll("[data-sp]").forEach(b=>b.onclick=()=>{UI.sprint=+b.dataset.sp;render()});
   document.querySelectorAll("[data-goal]").forEach(r=>r.onclick=()=>{UI.open={[r.dataset.goal]:true};location.hash="plan"});
   document.querySelectorAll("[data-dtype]").forEach(b=>b.onclick=()=>{UI.docF={section:UI.docF.section,type:b.dataset.dtype,focal:"",status:"",q:""};location.hash="docs"});
   document.querySelectorAll("[data-dsec]").forEach(b=>b.onclick=()=>{UI.docF={section:b.dataset.dsec,type:"",focal:"",status:"",q:""};location.hash="docs"});
-  document.querySelectorAll("[data-qa]").forEach(b=>b.onclick=()=>{const a=b.dataset.qa;if(a==="add")editGoal(null);else{if(a==="report"){UI.rep.group="plan";UI.rep.type="sprint"}location.hash=a==="plan"?"plan":(a==="import"?"plan-import":"reports-plan")}});
 };
 
 /* ================= 12-week plan ================= */
@@ -417,7 +417,7 @@ function editDoc(id){
    ${id?`<button class="btn danger" id="dDel" type="button">${t("Delete document")}</button>`:""}`;
   modal(id?t("Edit document"):t("Add document"),body,()=>{
     const v=k=>$("#d_"+k).value.trim();if(!v("title")){toast(t("Enter a document title."));return false}
-    ["title","number","type","section","focal","division","sub","comment","status"].forEach(k=>d[k]=v(k));
+    const oldSt=d.status;["title","number","type","section","focal","division","sub","comment","status"].forEach(k=>d[k]=v(k));if(d.status!==oldSt)d.changed=today();
     if(!id)S.docs.push(d);log(`${id?t("Document edited"):t("Document added")}: ${d.number} ${d.title}`);persist();render();return true});
   const del=$("#dDel");if(del)del.onclick=()=>{closeModal();confirmBox(t("Delete this document?"),()=>{S.docs=S.docs.filter(x=>x.id!==id);log(`${t("Document deleted")}: ${d.number} ${d.title}`,"warn");persist();render()})};
 }
@@ -723,7 +723,7 @@ BIND.import=()=>{
   $("#impCancel").onclick=()=>{UI.imp=null;render()};
   $("#impApply").onclick=()=>{
     if(I.kind==="plan"){applyPlanImport()}
-    else{let c=0;I.changes.forEach((ch,i)=>{if(I.skip[i])return;if(ch.kind==="new"){S.docs.push(Object.assign({id:"d"+Date.now()+i,division:"PAM"},ch.it))}else{ch.diff.forEach(k=>ch.d[k]=ch.it[k])}c++});
+    else{let c=0;I.changes.forEach((ch,i)=>{if(I.skip[i])return;if(ch.kind==="new"){S.docs.push(Object.assign({id:"d"+Date.now()+i,division:"PAM"},ch.it))}else{ch.diff.forEach(k=>ch.d[k]=ch.it[k]);if(ch.diff.includes("status"))ch.d.changed=today()}c++});
       log(`${t("Imported")} ${c} ${t("document changes from")} ${I.file}`,"ok");toast(`${c} ${t("changes saved")}`)}
     UI.imp=null;persist();render()};
 };
