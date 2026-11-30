@@ -340,3 +340,7 @@ html[dir="rtl"] .pgrp{padding:4px 10px 4px 6px}
 .g3b>.card{display:flex;flex-direction:column}
 .g3b>.card>.rows{flex:1;grid-auto-rows:1fr}
 .g3b>.card>.scrolly{flex:1}
+/* sign in / create account tabs */
+.authtabs{display:grid;grid-template-columns:1fr 1fr;background:#F1F4F9;border-radius:10px;padding:4px;gap:4px}
+.authtabs button{border:0;background:none;border-radius:8px;padding:9px;font:inherit;font-weight:600;color:var(--mut);cursor:pointer}
+.authtabs button.on{background:#fff;color:var(--navy);box-shadow:0 1px 4px rgba(20,36,74,.12)}

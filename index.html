@@ -348,6 +348,10 @@ html[dir="rtl"] .pgrp{padding:4px 10px 4px 6px}
 .g3b>.card{display:flex;flex-direction:column}
 .g3b>.card>.rows{flex:1;grid-auto-rows:1fr}
 .g3b>.card>.scrolly{flex:1}
+/* sign in / create account tabs */
+.authtabs{display:grid;grid-template-columns:1fr 1fr;background:#F1F4F9;border-radius:10px;padding:4px;gap:4px}
+.authtabs button{border:0;background:none;border-radius:8px;padding:9px;font:inherit;font-weight:600;color:var(--mut);cursor:pointer}
+.authtabs button.on{background:#fff;color:var(--navy);box-shadow:0 1px 4px rgba(20,36,74,.12)}
 
 </style>
 </head>
@@ -3561,7 +3565,37 @@ const AR={
 "All statuses":"كل الحالات",
 "Filtered":"مفلتر",
 "PAM Documentation – Cumulative Progress":"وثائق PAM – الإنجاز التراكمي",
-"goal":"الهدف"
+"goal":"الهدف",
+"Create account":"إنشاء حساب",
+"Full name":"الاسم الكامل",
+"Confirm password":"تأكيد كلمة المرور",
+"Use your work email. The admin approves new accounts before they can open the platform.":"استخدم إيميل العمل. المسؤول يوافق على الحسابات الجديدة قبل ما تقدر تدخل.",
+"Fill in your name, email and password.":"اكتب الاسم والإيميل وكلمة المرور.",
+"Use at least 6 characters for the password.":"كلمة المرور لازم 6 أحرف على الأقل.",
+"The passwords do not match.":"كلمتا المرور غير متطابقتين.",
+"Reset email sent. If you do not see it, check the Spam folder.":"تم إرسال إيميل إعادة التعيين. إذا ما لقيته شوف مجلد Spam.",
+"An account with this email already exists. Sign in instead.":"فيه حساب بهذا الإيميل. سجّل دخول بدل.",
+"Sign-up is turned off in Firebase. Turn on Email/Password in Authentication > Sign-in method.":"التسجيل مقفل في Firebase. فعّل Email/Password من Authentication > Sign-in method.",
+"Access not approved":"لم تتم الموافقة على الحساب",
+"Your account is waiting for approval":"حسابك بانتظار الموافقة",
+"The admin did not approve this account. Contact the admin if you think this is a mistake.":"المسؤول ما وافق على هذا الحساب. تواصل معه إذا تعتقد إن فيه خطأ.",
+"Your request was sent to the admin. You can sign in once it is approved.":"طلبك وصل للمسؤول. تقدر تدخل بعد الموافقة.",
+"Check again":"تحقق مرة ثانية",
+"waiting":"بالانتظار",
+"Accounts start once Firebase is connected.":"الحسابات تشتغل بعد ربط Firebase.",
+"Only the admin manages accounts.":"المسؤول فقط يدير الحسابات.",
+"Publish the new Firestore rules (firestore.rules) to turn on account approval.":"انشر قواعد Firestore الجديدة (firestore.rules) عشان تشتغل الموافقة على الحسابات.",
+"No sign-up requests yet. People can create an account from the sign-in page.":"ما فيه طلبات تسجيل للحين. الموظفين يقدرون ينشئون حساب من صفحة الدخول.",
+"Waiting":"بالانتظار",
+"Approved":"موافق عليه",
+"Not approved":"مرفوض",
+"Approve":"موافقة",
+"Reject":"رفض",
+"Remove access":"إلغاء الصلاحية",
+"Approved users can view and edit everything. Section permissions come in a later version.":"المستخدمين الموافق عليهم يقدرون يشوفون ويعدلون كل شي. صلاحيات الأقسام في نسخة لاحقة.",
+"User approved":"تمت الموافقة على مستخدم",
+"User access removed":"تم إلغاء صلاحية مستخدم",
+"new account(s) waiting for your approval (Settings)":"حساب جديد بانتظار موافقتك (الإعدادات)"
 };
 let cur="en";
 const t=s=>cur==="ar"?(AR[s]!=null?AR[s]:s):s;
@@ -3632,10 +3666,11 @@ const Store={
       await this.loadScript(base+"firebase-firestore-compat.js");}
       firebase.initializeApp(window.FIREBASE_CONFIG);
       this.auth=firebase.auth(); this.db=firebase.firestore(); this.mode="firebase";
+      if(window.BPP_EMULATOR){this.auth.useEmulator("http://127.0.0.1:9099");this.db.useEmulator("127.0.0.1",8085)} // local testing only
     }
   },
   onAuth(cb){
-    if(this.mode==="firebase"){this.auth.onAuthStateChanged(u=>{this.user=u?{email:u.email,uid:u.uid}:null;cb(this.user)})}
+    if(this.mode==="firebase"){this.auth.onAuthStateChanged(u=>{this.user=u?{email:u.email,uid:u.uid,name:u.displayName||""}:null;cb(this.user)})}
     else{let u=null;try{u=JSON.parse(sessionStorage.getItem("bpp.user")||"null")}catch(e){}this.user=u;cb(u)}
   },
   async signIn(email,pass){
@@ -3643,6 +3678,31 @@ const Store={
     if(!email||!pass) throw new Error(t("Enter your email and password."));
     this.user={email};try{sessionStorage.setItem("bpp.user",JSON.stringify(this.user))}catch(e){}
   },
+  async signUp(name,email,pass){
+    if(!name||!email||!pass) throw new Error(t("Fill in your name, email and password."));
+    if(this.mode!=="firebase"){this.user={email,name};try{sessionStorage.setItem("bpp.user",JSON.stringify(this.user))}catch(e){}return}
+    this.signingUp=true;
+    try{const cr=await this.auth.createUserWithEmailAndPassword(email,pass);try{await cr.user.updateProfile({displayName:name})}catch(e){}
+      await this.db.collection("users").doc(cr.user.uid).set({email,name,status:"pending",role:"member",created:new Date().toISOString()}).catch(()=>{});
+      if(this.user)this.user.name=name;}
+    finally{this.signingUp=false}
+  },
+  // Access: admin (admins/{uid}), approved member (users/{uid}.status), or waiting for approval.
+  ADMIN_CUTOFF:"2026-11-30T01:30:00Z", // accounts created before sign-up existed may claim the first admin seat
+  async access(){
+    if(this.mode!=="firebase")return {role:"admin"};
+    const u=this.auth.currentUser,uid=u.uid,db=this.db;
+    try{const a=await db.collection("admins").doc(uid).get();if(a.exists)return {role:"admin"}}
+    catch(e){if(e&&e.code==="permission-denied")return {role:"admin",legacy:true};throw e}
+    const ud=await db.collection("users").doc(uid).get().catch(()=>null);
+    if(ud&&ud.exists){const d=ud.data();return d.status==="approved"?{role:d.role||"member"}:{role:"none",status:d.status||"pending"}}
+    const created=u.metadata&&u.metadata.creationTime?new Date(u.metadata.creationTime):new Date();
+    if(created<new Date(this.ADMIN_CUTOFF)){try{const b=db.batch();b.set(db.collection("admins").doc(uid),{email:u.email,since:new Date().toISOString()});b.set(db.collection("meta").doc("setup"),{admin:uid,at:new Date().toISOString()});await b.commit();return {role:"admin"}}catch(e){}}
+    await db.collection("users").doc(uid).set({email:u.email,name:u.displayName||"",status:"pending",role:"member",created:new Date().toISOString()}).catch(()=>{});
+    return {role:"none",status:"pending"};
+  },
+  async listUsers(){if(this.mode!=="firebase")return [];const q=await this.db.collection("users").get();return q.docs.map(d=>Object.assign({uid:d.id},d.data()))},
+  async setUser(uid,patch){await this.db.collection("users").doc(uid).update(patch)},
   async resetPassword(email){if(this.mode==="firebase") await this.auth.sendPasswordResetEmail(email); else throw new Error(t("Password reset works once Firebase is connected."))},
   async signOut(){if(this.mode==="firebase") await this.auth.signOut(); try{sessionStorage.removeItem("bpp.user")}catch(e){} this.user=null},
   async load(){
@@ -3776,35 +3836,43 @@ function bindShell(){
   const tl=$("#toLatest");if(tl)tl.onclick=()=>{viewCycle(latestCycle().id);render()};
 }
 function alerts(){
-  const n=UI.sprint,out=[];if(!S.cycles.length||!sprints().length)return out;
+  const n=UI.sprint,out=[];const pend=(UI.users||[]).filter(u=>u.status==="pending").length;if(pend)out.push({k:"user",text:`${pend} ${t("new account(s) waiting for your approval (Settings)")}`});if(!S.cycles.length||!sprints().length)return out;
   C().goals.forEach(g=>{g.tasks.forEach((tk,i)=>{if(needsJust(n,tk.id))out.push({k:"warn",text:`${g.no}.${i+1} ${tk.title} — ${t("justification missing")}`,goal:g.id})})});
   const sp=sprints().find(s=>s.n===n)||{};const days=Math.round((new Date(sp.due)-new Date(today()))/864e5);
   if(days>=0&&days<=7)out.unshift({k:"due",text:`${t("Sprint")} ${n} ${t("report due")} ${sp.deadline} (${days} ${t("days")})`});
   const outd=(UI.docF.section?S.docs.filter(d=>d.section===UI.docF.section):S.docs).filter(d=>d.status!=="Updated").length;if(outd)out.push({k:"doc",text:`${outd} ${t("PAM documents outdated")}`});
   return out;
 }
-function showAlerts(){const a=alerts();modal(t("Needs attention"),a.length?`<div class="upd">${a.map(x=>`<div>${x.k==="doc"?ic("docs",18):`<span style="color:${x.k==="due"?"#1E63C8":"#E8821E"}">${ic(x.k==="due"?"cal":"bell",18)}</span>`}<span>${esc(x.text)}</span><small></small></div>`).join("")}</div>`:`<div class="empty">${t("Nothing needs attention.")}</div>`,null)}
+function showAlerts(){const a=alerts();modal(t("Needs attention"),a.length?`<div class="upd">${a.map(x=>`<div>${x.k==="doc"?ic("docs",18):x.k==="user"?`<span style="color:#1E63C8">${ic("users",18)}</span>`:`<span style="color:${x.k==="due"?"#1E63C8":"#E8821E"}">${ic(x.k==="due"?"cal":"bell",18)}</span>`}<span>${esc(x.text)}</span><small></small></div>`).join("")}</div>`:`<div class="empty">${t("Nothing needs attention.")}</div>`,null)}
 
 /* ================= login ================= */
 function renderLogin(){
-  const bars=S?"" :"";
+  const up=UI.authMode==="up";
   $("#root").innerHTML=`<div class="login"><div class="login-l"><div style="display:flex;gap:14px;align-items:center">${LOGO(46)}<b style="color:#fff;font-size:22px;line-height:1.15">Business Performance<br>Platform</b></div>
    <div class="grow"></div><h2>${t("Documents, sprint plans and CEO reports in one place.")}</h2>
    <p>${t("Planning & Asset Management · track PAM documentation with every section, update the 12-week plan sprint by sprint, and export the sprint report in the official form.")}</p></div>
   <div class="login-r"><form class="form" id="loginForm" novalidate>
    <div style="display:flex;justify-content:flex-end"><button type="button" class="btn sm" id="langBtn2">${ic("globe",16)} ${lang==="en"?"عربي":"English"}</button></div>
-   <div><h2>${t("Sign in")}</h2><p style="margin-top:4px">${t("Use the work email your admin registered.")}</p></div>
+   <div class="authtabs" role="tablist"><button type="button" class="${up?"":"on"}" data-am="in">${t("Sign in")}</button><button type="button" class="${up?"on":""}" data-am="up">${t("Create account")}</button></div>
+   <div><h2>${up?t("Create account"):t("Sign in")}</h2><p style="margin-top:4px">${up?t("Use your work email. The admin approves new accounts before they can open the platform."):t("Use the work email your admin registered.")}</p></div>
    ${Store.mode==="local"?`<div class="note">${t("Preview mode: any email and password will open the app. Real accounts start once Firebase is connected.")}</div>`:""}
+   ${up?`<div class="field"><label for="nm">${t("Full name")}</label><input class="in" id="nm" autocomplete="name" required></div>`:""}
    <div class="field"><label for="em">${t("Email")}</label><input class="in ltr" id="em" type="email" autocomplete="username" placeholder="name@company.om" required></div>
-   <div class="field"><label for="pw">${t("Password")}</label><input class="in" id="pw" type="password" autocomplete="current-password" required></div>
+   <div class="field"><label for="pw">${t("Password")}</label><input class="in" id="pw" type="password" autocomplete="${up?"new-password":"current-password"}" required></div>
+   ${up?`<div class="field"><label for="pw2">${t("Confirm password")}</label><input class="in" id="pw2" type="password" autocomplete="new-password" required></div>`:""}
    <div class="err" id="lerr" hidden></div>
-   <button class="btn gold" type="submit" style="justify-content:center;padding:12px;font-size:15px">${t("Sign in")}</button>
-   <button class="btn" type="button" id="forgot" style="justify-content:center;border:0">${t("Forgot password?")}</button>
+   <button class="btn gold" type="submit" style="justify-content:center;padding:12px;font-size:15px">${up?t("Create account"):t("Sign in")}</button>
+   ${up?"":`<button class="btn" type="button" id="forgot" style="justify-content:center;border:0">${t("Forgot password?")}</button>`}
   </form></div></div>`;
   $("#langBtn2").onclick=()=>{lang=lang==="en"?"ar":"en";try{localStorage.setItem("bpp.lang",lang)}catch(e){}T.set(lang);render()};
-  $("#loginForm").onsubmit=async e=>{e.preventDefault();const er=$("#lerr");er.hidden=true;
-    try{await Store.signIn($("#em").value.trim(),$("#pw").value);if(Store.mode==="local")await boot()}catch(x){er.textContent=fbMsg(x);er.hidden=false}};
-  $("#forgot").onclick=async()=>{const er=$("#lerr");try{await Store.resetPassword($("#em").value.trim());er.textContent=t("Reset email sent.");er.hidden=false}catch(x){er.textContent=fbMsg(x);er.hidden=false}};
+  document.querySelectorAll("[data-am]").forEach(b=>b.onclick=()=>{UI.authMode=b.dataset.am;render()});
+  $("#loginForm").onsubmit=async e=>{e.preventDefault();const er=$("#lerr");er.hidden=true;const btn=e.target.querySelector("button[type=submit]");
+    try{btn.disabled=true;
+      if(up){const pw=$("#pw").value;if(pw.length<6)throw new Error(t("Use at least 6 characters for the password."));if(pw!==$("#pw2").value)throw new Error(t("The passwords do not match."));
+        await Store.signUp($("#nm").value.trim(),$("#em").value.trim(),pw);UI.authMode="in";await boot()}
+      else{await Store.signIn($("#em").value.trim(),$("#pw").value);if(Store.mode==="local")await boot()}}
+    catch(x){er.textContent=fbMsg(x);er.hidden=false;btn.disabled=false}};
+  const fg=$("#forgot");if(fg)fg.onclick=async()=>{const er=$("#lerr");try{await Store.resetPassword($("#em").value.trim());er.textContent=t("Reset email sent. If you do not see it, check the Spam folder.");er.hidden=false}catch(x){er.textContent=fbMsg(x);er.hidden=false}};
 }
 
 /* ================= dashboard ================= */
@@ -4320,13 +4388,26 @@ VIEWS.settings=()=>{
    <div class="card"><h3>${t("Connection")}</h3>${Store.mode==="firebase"?`<div class="note">${t("Connected to Firebase. Data is shared across devices.")}<br><span class="ltr">${esc((window.FIREBASE_CONFIG||{}).projectId)}</span></div>`:
      `<div class="note warn">${t("Preview mode. Data is saved in this browser only. Add your Firebase settings in firebase-config.js to go live with real logins.")}</div>`}
      <p style="font-size:13px;color:var(--mut)">${t("Signed in as")} <b class="ltr">${esc(Store.user.email)}</b></p></div>
-   <div class="card"><h3>${t("Users & access")}</h3><p style="font-size:13px;color:var(--mut);margin:0">${t("Phase 2: accounts for each focal point with section-based permissions. For now the admin account manages everything.")}</p></div>
+   <div class="card"><h3>${t("Users & access")}${(UI.users||[]).filter(u=>u.status==="pending").length?`<span class="st warn">${(UI.users||[]).filter(u=>u.status==="pending").length} ${t("waiting")}</span>`:""}</h3>${usersHtml()}</div>
    <div class="card"><h3>${t("Backup")}</h3><div class="toolbar"><button class="btn" id="bkOut">${t("Download backup (.json)")}</button><label class="btn" for="bkIn">${t("Restore from backup")}</label><input type="file" id="bkIn" accept=".json" hidden></div>
      <div class="toolbar" style="margin-top:10px"><button class="btn danger" id="reset">${t("Reset to original data")}</button></div></div>
    <div class="card"><h3>${t("Activity log")}</h3><div class="upd" style="max-height:260px;overflow:auto">${(S.log||[]).slice(0,40).map(l=>`<div><span style="color:var(--mut)">${ic("edit",16)}</span><span>${esc(l.text)}<br><small>${esc(l.by)}</small></span><small>${new Date(l.at).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</small></div>`).join("")||`<div class="empty">${t("No activity yet.")}</div>`}</div></div>
   </div></div>`;
 };
+function usersHtml(){
+  if(Store.mode!=="firebase")return `<p style="font-size:13px;color:var(--mut);margin:0">${t("Accounts start once Firebase is connected.")}</p>`;
+  if(ACCESS.role!=="admin")return `<p style="font-size:13px;color:var(--mut);margin:0">${t("Only the admin manages accounts.")}</p>`;
+  if(ACCESS.legacy)return `<div class="note warn">${t("Publish the new Firestore rules (firestore.rules) to turn on account approval.")}</div>`;
+  const ord={pending:0,approved:1,rejected:2};const L=(UI.users||[]).slice().sort((a,b)=>(ord[a.status]||0)-(ord[b.status]||0));
+  if(!L.length)return `<p style="font-size:13px;color:var(--mut);margin:0">${t("No sign-up requests yet. People can create an account from the sign-in page.")}</p>`;
+  const lbl={pending:["warn","Waiting"],approved:["ok","Approved"],rejected:["bad","Not approved"]};
+  return `<div class="cyl">${L.map(u=>`<div style="flex-wrap:wrap"><span style="min-width:0;flex:1"><b>${esc(u.name||"—")}</b><br><small class="ltr" style="color:var(--mut)">${esc(u.email)}</small></span><span class="st ${lbl[u.status]?lbl[u.status][0]:"gray"}">${t(lbl[u.status]?lbl[u.status][1]:u.status)}</span>
+    ${u.status!=="approved"?`<button class="btn sm pri" data-uok="${u.uid}">${t("Approve")}</button>`:""}${u.status!=="rejected"?`<button class="btn sm" data-uno="${u.uid}">${u.status==="approved"?t("Remove access"):t("Reject")}</button>`:""}</div>`).join("")}</div>
+   <p style="font-size:12px;color:var(--mut);margin:10px 0 0">${t("Approved users can view and edit everything. Section permissions come in a later version.")}</p>`}
 BIND.settings=()=>{
+  const setU=async(uid,status)=>{try{await Store.setUser(uid,{status,by:Store.user.email,at:new Date().toISOString()});const u=(UI.users||[]).find(x=>x.uid===uid);if(u)u.status=status;log(`${t(status==="approved"?"User approved":"User access removed")}: ${u?u.email:uid}`,status==="approved"?"ok":"warn");persist();render()}catch(e){toast(fbMsg(e))}};
+  document.querySelectorAll("[data-uok]").forEach(b=>b.onclick=()=>setU(b.dataset.uok,"approved"));
+  document.querySelectorAll("[data-uno]").forEach(b=>b.onclick=()=>setU(b.dataset.uno,"rejected"));
   $("#saveCycle").onclick=()=>{const c=C();["name","division","gm","focal","title"].forEach(k=>c[k]=$("#c_"+k).value.trim());
     document.querySelectorAll("[data-sp][data-k]").forEach(i=>{c.sprints[+i.dataset.sp][i.dataset.k]=i.value});
     c.start=c.sprints[0].start;log(t("Cycle details updated"));persist();render()};
@@ -4361,8 +4442,20 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
 /* ================= boot ================= */
 const ALIAS={import:"plan-import",reports:"reports-plan"};
 function route(){let h=(location.hash||"#dashboard").slice(1);h=ALIAS[h]||h;UI.view=VIEWS[h]?h:"dashboard";UI.menu=false;render();window.scrollTo(0,0)}
-function fbMsg(e){const c=(e&&e.code)||"";const M={"auth/invalid-credential":"Wrong email or password.","auth/wrong-password":"Wrong email or password.","auth/user-not-found":"No account with this email. Ask the admin to add you.","auth/invalid-email":"Enter a valid email address.","auth/too-many-requests":"Too many attempts. Try again in a few minutes.","auth/network-request-failed":"No connection. Check your internet and try again.","auth/unauthorized-domain":"This website address is not allowed yet. Add it in Firebase: Authentication > Settings > Authorized domains.","permission-denied":"The database refused access. Publish firestore.rules in Firebase: Firestore > Rules.","failed-precondition":"The Firestore database is not created yet. Create it in Firebase: Firestore Database > Create database.","not-found":"The Firestore database is not created yet. Create it in Firebase: Firestore Database > Create database.","unavailable":"Could not reach the database. Check your connection and that Firestore is created."};return M[c]?t(M[c]):((e&&e.message)||String(e))}
-async function boot(){try{S=await Store.load()}catch(e){console.error(e);S=null;$("#root").innerHTML=`<div style="max-width:560px;margin:80px auto;padding:0 16px"><div class="card"><h3>${t("Could not open the data")}</h3><div class="note bad">${esc(fbMsg(e))}</div><div class="toolbar" style="margin-top:14px"><button class="btn pri" onclick="location.reload()">${t("Try again")}</button></div></div></div>`;return}
+function fbMsg(e){const c=(e&&e.code)||"";const M={"auth/invalid-credential":"Wrong email or password.","auth/wrong-password":"Wrong email or password.","auth/user-not-found":"No account with this email. Ask the admin to add you.","auth/invalid-email":"Enter a valid email address.","auth/email-already-in-use":"An account with this email already exists. Sign in instead.","auth/weak-password":"Use at least 6 characters for the password.","auth/operation-not-allowed":"Sign-up is turned off in Firebase. Turn on Email/Password in Authentication > Sign-in method.","auth/too-many-requests":"Too many attempts. Try again in a few minutes.","auth/network-request-failed":"No connection. Check your internet and try again.","auth/unauthorized-domain":"This website address is not allowed yet. Add it in Firebase: Authentication > Settings > Authorized domains.","permission-denied":"The database refused access. Publish firestore.rules in Firebase: Firestore > Rules.","failed-precondition":"The Firestore database is not created yet. Create it in Firebase: Firestore Database > Create database.","not-found":"The Firestore database is not created yet. Create it in Firebase: Firestore Database > Create database.","unavailable":"Could not reach the database. Check your connection and that Firestore is created."};return M[c]?t(M[c]):((e&&e.message)||String(e))}
+let ACCESS={role:"admin"};
+function renderWaiting(st){const rej=st==="rejected";
+  $("#root").innerHTML=`<div style="max-width:560px;margin:80px auto;padding:0 16px"><div class="card" style="text-align:center;padding:32px">${LOGO(46)}<h3 style="justify-content:center;margin-top:14px">${rej?t("Access not approved"):t("Your account is waiting for approval")}</h3>
+   <p style="color:var(--mut)">${rej?t("The admin did not approve this account. Contact the admin if you think this is a mistake."):t("Your request was sent to the admin. You can sign in once it is approved.")}</p>
+   <p class="ltr" style="font-size:13px"><b>${esc(Store.user&&Store.user.email)}</b></p>
+   <div class="toolbar" style="justify-content:center;margin-top:16px"><button class="btn" id="wOut">${t("Sign out")}</button><button class="btn pri" id="wRe">${t("Check again")}</button></div></div></div>`;
+  $("#wOut").onclick=async()=>{await Store.signOut();S=null;render()};$("#wRe").onclick=()=>boot()}
+async function boot(){
+  if(Store.signingUp)return;
+  try{ACCESS=await Store.access()}catch(e){console.error(e);$("#root").innerHTML=`<div style="max-width:560px;margin:80px auto;padding:0 16px"><div class="card"><h3>${t("Could not open the data")}</h3><div class="note bad">${esc(fbMsg(e))}</div><div class="toolbar" style="margin-top:14px"><button class="btn pri" onclick="location.reload()">${t("Try again")}</button></div></div></div>`;return}
+  if(ACCESS.role==="none"){S=null;renderWaiting(ACCESS.status);return}
+  if(ACCESS.role==="admin"&&Store.mode==="firebase"&&!ACCESS.legacy)Store.listUsers().then(l=>{UI.users=l;if(S)render()}).catch(()=>{});
+  try{S=await Store.load()}catch(e){console.error(e);S=null;$("#root").innerHTML=`<div style="max-width:560px;margin:80px auto;padding:0 16px"><div class="card"><h3>${t("Could not open the data")}</h3><div class="note bad">${esc(fbMsg(e))}</div><div class="toolbar" style="margin-top:14px"><button class="btn pri" onclick="location.reload()">${t("Try again")}</button></div></div></div>`;return}
   S=migrate(S);if(!S||!S.cycles||!S.cycles.length)S=migrate(clone(window.SEED));
   viewCycle(latestCycle().id);render()}
 window.addEventListener("hashchange",route);

@@ -1,9 +1,42 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Phase 1: any signed-in user of this Firebase project can read and edit.
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    function isApproved() {
+      return isAdmin() ||
+        (signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == "approved");
+    }
+
+    // App data: only the admin and approved users.
     match /bpp/{doc} {
-      allow read, write: if request.auth != null;
+      allow read, write: if isApproved();
+    }
+
+    // Sign-up requests. A person can create only their own request, as "pending".
+    match /users/{uid} {
+      allow create: if signedIn() && request.auth.uid == uid
+                    && request.resource.data.status == "pending"
+                    && request.resource.data.role == "member";
+      allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
+      allow update, delete: if isAdmin();
+    }
+
+    // Admins. The first admin seat can be claimed once (together with meta/setup); after that only admins add admins.
+    match /admins/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if isAdmin() ||
+        (signedIn() && request.auth.uid == uid
+         && !exists(/databases/$(database)/documents/meta/setup)
+         && existsAfter(/databases/$(database)/documents/meta/setup));
+      allow update, delete: if isAdmin();
+    }
+    match /meta/setup {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && !exists(/databases/$(database)/documents/meta/setup)
+        && existsAfter(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
   }
 }
