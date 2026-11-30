@@ -188,7 +188,7 @@ function render(){
   const n=UI.sprint, sp=sprints().find(s=>s.n===n);
   const initials=(Store.user.email||"U").slice(0,2).toUpperCase();
   $("#root").innerHTML=`<div class="app ${UI.menu?"menu-open":""}">
-  <aside class="side"><div class="brand">${LOGO(44)}<b>Business<br>Performance<br>Platform</b></div>
+  <aside class="side"><div class="brand"><span class="nama-logo" role="img" aria-label="Nama Water Services"></span><b>Business Performance Platform</b></div>
    ${navHtml(v)}
    <div class="mode">${Store.mode==="firebase"?`<b>${t("Live")}</b> · Firebase`:`<b>${t("Preview mode")}</b><br>${t("Data is saved in this browser only.")}`}</div>
    <div class="sky"></div></aside>
@@ -241,7 +241,7 @@ function showAlerts(){const a=alerts();modal(t("Needs attention"),a.length?`<div
 /* ================= login ================= */
 function renderLogin(){
   const up=UI.authMode==="up";
-  $("#root").innerHTML=`<div class="login"><div class="login-l"><div style="display:flex;gap:14px;align-items:center">${LOGO(46)}<b style="color:#fff;font-size:22px;line-height:1.15">Business Performance<br>Platform</b></div>
+  $("#root").innerHTML=`<div class="login"><div class="login-l"><div style="display:grid;gap:14px;justify-items:start"><span class="nama-logo" role="img" aria-label="Nama Water Services" style="width:180px;height:112px"></span><b style="color:#fff;font-size:22px;line-height:1.15">Business Performance Platform</b></div>
    <div class="grow"></div><h2>${t("Documents, sprint plans and CEO reports in one place.")}</h2>
    <p>${t("Planning & Asset Management · track PAM documentation with every section, update the 12-week plan sprint by sprint, and export the sprint report in the official form.")}</p></div>
   <div class="login-r"><form class="form" id="loginForm" novalidate>
@@ -272,7 +272,7 @@ function renderLogin(){
 function donut(segs,center,label,size=150){
   const r=size/2-14,c=2*Math.PI*r,tot=segs.reduce((a,s)=>a+s[1],0)||1;let off=0,g="";
   segs.forEach(s=>{const l=c*s[1]/tot;if(l>0)g+=`<circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${s[0]}" stroke-width="20" stroke-dasharray="${l} ${c}" stroke-dashoffset="${-off}" transform="rotate(-90 ${size/2} ${size/2})"/>`;off+=l});
-  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="flex:none" role="img"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="#EDF0F5" stroke-width="20"/>${g}<text x="${size/2}" y="${size/2+4}" text-anchor="middle" font-size="26" font-weight="700" fill="#14244A">${center}</text><text x="${size/2}" y="${size/2+24}" text-anchor="middle" font-size="13" fill="#14244A">${label}</text></svg>`;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="flex:none" role="img"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="#EDF0F5" stroke-width="20"/>${g}<text x="${size/2}" y="${size/2+4}" text-anchor="middle" font-size="26" font-weight="700" fill="#01474D">${center}</text><text x="${size/2}" y="${size/2+24}" text-anchor="middle" font-size="13" fill="#01474D">${label}</text></svg>`;
 }
 
 VIEWS.dashboard=()=>{
@@ -310,13 +310,13 @@ VIEWS.dashboard=()=>{
   const types={};DD.forEach(d=>{types[d.type]=types[d.type]||{n:0,o:0};types[d.type].n++;if(d.status!=="Updated")types[d.type].o++});
   const TI={Format:"docs",Procedure:"layers",Guideline:"pin",Manual:"rep",Specification:"set",Policy:"shield"};
   const dtype=`<div class="card"><h3>${t("PAM Documents by Type")}<span class="aside">${DS?esc(DS)+" · ":""}${tot} ${t("documents")}</span></h3><div class="rows">${Object.entries(types).sort((a,b)=>b[1].n-a[1].n).map(([ty,x])=>`<button class="rowtile light" data-dtype="${esc(ty)}">${ic(TI[ty]||"docs",20)}<span style="color:var(--navy);font-size:13.5px;font-weight:500;text-align:start">${esc(ty)}</span><b class="num">${x.n}</b><span>${x.o} ${t("outdated")}</span></button>`).join("")}</div></div>`;
-  const SECC=["linear-gradient(135deg,#3A86E8,#1E5FC2)","linear-gradient(135deg,#3CAE62,#24894A)","linear-gradient(135deg,#D6AE57,#AE8433)","linear-gradient(135deg,#8E5CC8,#6B3FA8)","linear-gradient(135deg,#2B3F73,#14244A)","linear-gradient(135deg,#4E9AA8,#2C6E7A)"];
+  const SECC=["linear-gradient(135deg,#3A86E8,#1E5FC2)","linear-gradient(135deg,#3CAE62,#24894A)","linear-gradient(135deg,#D6AE57,#AE8433)","linear-gradient(135deg,#8E5CC8,#6B3FA8)","linear-gradient(135deg,#0B6B71,#01474D)","linear-gradient(135deg,#4E9AA8,#2C6E7A)"];
   const SECI=["cal","set","bars","target","shield","docs"];
   const dsec=`<div class="card"><h3>${t("PAM Documents by Section")}<span class="aside">${t("updated / total")}</span></h3><div class="rows">${sections().map((s,i)=>{const nn=S.docs.filter(d=>d.section===s).length,u=S.docs.filter(d=>d.section===s&&d.status==="Updated").length;return `<button class="rowtile ${DS&&DS!==s?"dim":""}" data-dsec="${esc(s)}" style="background:${SECC[i%SECC.length]}">${ic(SECI[i%SECI.length],22)}<span style="font-size:13.5px;font-weight:500">${esc(s)}</span><b class="num ltr">${u} / ${nn}</b></button>`}).join("")}</div></div>`;
   // cumulative chart
   const W=520,H=230,L=40,R=16,T=26,B=28,weeks=N*2,cw=W-L-R,chh=H-T-B,x=w=>L+(w-1)*(cw/(weeks-1)),y=v=>T+chh-(v/100)*chh;let g="";
-  [0,20,40,60,80,100].forEach(v=>{g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#E8ECF2"/><text x="${L-8}" y="${y(v)+4}" font-size="11" fill="#14244A" text-anchor="end">${v}%</text>`});
-  for(let w=1;w<=weeks;w++)g+=`<text x="${x(w)}" y="${H-8}" font-size="11" fill="#14244A" text-anchor="middle">W${w}</text>`;
+  [0,20,40,60,80,100].forEach(v=>{g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#E8ECF2"/><text x="${L-8}" y="${y(v)+4}" font-size="11" fill="#01474D" text-anchor="end">${v}%</text>`});
+  for(let w=1;w<=weeks;w++)g+=`<text x="${x(w)}" y="${H-8}" font-size="11" fill="#01474D" text-anchor="middle">W${w}</text>`;
   const pts=[[1,0]].concat(sprints().filter(s=>sprintHasData(s.n)&&s.n<=n).map(s=>[s.n*2,cycleAvg(s.n)]));
   const plan=[[1,0]].concat(sprints().map(s=>[s.n*2,target(s.n)]));
   g+=`<polyline points="${plan.map(p=>x(p[0])+","+y(p[1])).join(" ")}" fill="none" stroke="#9AA6BA" stroke-width="1.6" stroke-dasharray="5 4"/>`;
@@ -328,8 +328,8 @@ VIEWS.dashboard=()=>{
   const docCum=(()=>{const W2=520,H2=230,L2=40,R2=16,T2=26,B2=28,NW=12,end=today();const wk=Array.from({length:NW+1},(_,i)=>addDays(end,-7*(NW-i)));
     const val=e=>tot?DD.filter(d=>d.status==="Updated"&&(!d.changed||d.changed<=e)).length/tot*100:0;
     const pts=wk.map((e,i)=>[i,val(e)]),cw=W2-L2-R2,chh=H2-T2-B2,x=i=>L2+i*(cw/NW),y=v=>T2+chh-(v/100)*chh;let g="";
-    [0,20,40,60,80,100].forEach(v=>{g+=`<line x1="${L2}" x2="${W2-R2}" y1="${y(v)}" y2="${y(v)}" stroke="#E8ECF2"/><text x="${L2-8}" y="${y(v)+4}" font-size="11" fill="#14244A" text-anchor="end">${v}%</text>`});
-    wk.forEach((e,i)=>{if(i%2===0)g+=`<text x="${x(i)}" y="${H2-8}" font-size="10.5" fill="#14244A" text-anchor="${i===NW?"end":(i===0?"start":"middle")}">${esc(fmtDate(e))}</text>`});
+    [0,20,40,60,80,100].forEach(v=>{g+=`<line x1="${L2}" x2="${W2-R2}" y1="${y(v)}" y2="${y(v)}" stroke="#E8ECF2"/><text x="${L2-8}" y="${y(v)+4}" font-size="11" fill="#01474D" text-anchor="end">${v}%</text>`});
+    wk.forEach((e,i)=>{if(i%2===0)g+=`<text x="${x(i)}" y="${H2-8}" font-size="10.5" fill="#01474D" text-anchor="${i===NW?"end":(i===0?"start":"middle")}">${esc(fmtDate(e))}</text>`});
     g+=`<line x1="${L2}" x2="${W2-R2}" y1="${y(100)}" y2="${y(100)}" stroke="#9AA6BA" stroke-width="1.4" stroke-dasharray="5 4"/>`;
     g+=`<path d="M${x(0)},${y(0)} ${pts.map(p=>`L${x(p[0])},${y(p[1])}`).join(" ")} L${x(NW)},${y(0)}Z" fill="#2E9E44" opacity=".16"/><polyline points="${pts.map(p=>x(p[0])+","+y(p[1])).join(" ")}" fill="none" stroke="#24903A" stroke-width="2.6"/>`;
     pts.forEach((p,i)=>{if(i===NW||i===0||pts[i-1][1]!==p[1])g+=`<circle cx="${x(p[0])}" cy="${y(p[1])}" r="3.6" fill="#fff" stroke="#24903A" stroke-width="2"/>`});
@@ -838,7 +838,7 @@ function route(){let h=(location.hash||"#dashboard").slice(1);h=ALIAS[h]||h;UI.v
 function fbMsg(e){const c=(e&&e.code)||"";const M={"auth/invalid-credential":"Wrong email or password.","auth/wrong-password":"Wrong email or password.","auth/user-not-found":"No account with this email. Ask the admin to add you.","auth/invalid-email":"Enter a valid email address.","auth/email-already-in-use":"An account with this email already exists. Sign in instead.","auth/weak-password":"Use at least 6 characters for the password.","auth/operation-not-allowed":"Sign-up is turned off in Firebase. Turn on Email/Password in Authentication > Sign-in method.","auth/too-many-requests":"Too many attempts. Try again in a few minutes.","auth/network-request-failed":"No connection. Check your internet and try again.","auth/unauthorized-domain":"This website address is not allowed yet. Add it in Firebase: Authentication > Settings > Authorized domains.","permission-denied":"The database refused access. Publish firestore.rules in Firebase: Firestore > Rules.","failed-precondition":"The Firestore database is not created yet. Create it in Firebase: Firestore Database > Create database.","not-found":"The Firestore database is not created yet. Create it in Firebase: Firestore Database > Create database.","unavailable":"Could not reach the database. Check your connection and that Firestore is created."};return M[c]?t(M[c]):((e&&e.message)||String(e))}
 let ACCESS={role:"admin"};
 function renderWaiting(st){const rej=st==="rejected";
-  $("#root").innerHTML=`<div style="max-width:560px;margin:80px auto;padding:0 16px"><div class="card" style="text-align:center;padding:32px">${LOGO(46)}<h3 style="justify-content:center;margin-top:14px">${rej?t("Access not approved"):t("Your account is waiting for approval")}</h3>
+  $("#root").innerHTML=`<div style="max-width:560px;margin:80px auto;padding:0 16px"><div class="card" style="text-align:center;padding:32px"><span class="logo-badge"><span class="nama-logo" role="img" aria-label="Nama Water Services"></span></span><h3 style="justify-content:center;margin-top:14px">${rej?t("Access not approved"):t("Your account is waiting for approval")}</h3>
    <p style="color:var(--mut)">${rej?t("The admin did not approve this account. Contact the admin if you think this is a mistake."):t("Your request was sent to the admin. You can sign in once it is approved.")}</p>
    <p class="ltr" style="font-size:13px"><b>${esc(Store.user&&Store.user.email)}</b></p>
    <div class="toolbar" style="justify-content:center;margin-top:16px"><button class="btn" id="wOut">${t("Sign out")}</button><button class="btn pri" id="wRe">${t("Check again")}</button></div></div></div>`;

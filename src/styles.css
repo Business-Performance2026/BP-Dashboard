@@ -1,13 +1,13 @@
-/* Business Performance Platform — navy + gold identity with Omani heritage banner */
+/* Business Performance Platform — Nama teal + gold identity with Omani heritage banner */
 :root{
-  --bg:#EEF1F6; --surf:#FFFFFF; --fg:#14244A; --mut:#56627A; --line:#E3E8F0; --line2:#EEF1F5;
-  --navy:#14244A; --side1:#13254A; --side2:#0B1730; --gold:#C9A24A; --gold-l:#E7C57A; --gold-d:#9C7A2E; --gold-soft:#F7EED9;
+  --bg:#EEF1F6; --surf:#FFFFFF; --fg:#01474D; --mut:#56627A; --line:#E3E8F0; --line2:#EEF1F5;
+  --navy:#01474D; --side1:#025A60; --side2:#012E32; --gold:#C9A24A; --gold-l:#E7C57A; --gold-d:#9C7A2E; --gold-soft:#F7EED9;
   --blue:#1E63C8; --blue-l:#3D86E6; --blue-soft:#E6EFFB;
   --ok:#2E9E44; --ok-soft:#E4F5E7; --warn:#E8821E; --warn-soft:#FDEFDF; --bad:#D23B2E; --bad-soft:#FCE6E3; --gray:#9AA6BA;
   --f:"IBM Plex Sans","IBM Plex Sans Arabic","Segoe UI",Arial,sans-serif;
   --f-ar:"IBM Plex Sans Arabic","IBM Plex Sans",Tahoma,sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
-  --shadow:0 2px 8px rgba(20,36,74,.07);
+  --shadow:0 2px 8px rgba(1,71,77,.07);
   color-scheme:light;
 }
 *{box-sizing:border-box}
@@ -23,7 +23,7 @@ button{cursor:pointer}
 
 /* ---------- layout ---------- */
 .app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
-.side{background:linear-gradient(180deg,var(--side1) 0%,#0F1E3D 55%,var(--side2) 100%);color:#DCE3EF;padding:22px 14px 0;display:flex;flex-direction:column;gap:3px;position:sticky;top:0;height:100vh;overflow:hidden auto;z-index:30}
+.side{background:linear-gradient(180deg,var(--side1) 0%,#013A3F 55%,var(--side2) 100%);color:#DCE3EF;padding:22px 14px 0;display:flex;flex-direction:column;gap:3px;position:sticky;top:0;height:100vh;overflow:hidden auto;z-index:30}
 .brand{display:flex;flex-direction:column;gap:10px;padding:2px 10px 22px}
 .brand b{font-size:21px;line-height:1.12;font-weight:600;color:#fff}
 .nav{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:9px;font-size:14.5px;color:#DCE3EF;text-decoration:none;border:0;background:none;width:100%;text-align:start}
@@ -37,17 +37,17 @@ html[dir="rtl"] .nav.on{background:linear-gradient(270deg,var(--gold-l),var(--go
 .side .sky{margin:auto -14px 0;min-height:170px;background:url(skyline.jpg) center bottom/cover no-repeat;flex:none}
 .main{min-width:0;display:flex;flex-direction:column}
 .banner{position:relative;color:#fff;padding:22px 28px 66px;display:flex;align-items:flex-start;gap:20px;min-height:170px;
-  background:linear-gradient(90deg,#16244F 0%,#2C3B6E 34%,rgba(80,92,135,.75) 52%,rgba(112,122,159,0) 66%),url(banner.jpg) right center/auto 100% no-repeat,linear-gradient(90deg,#16244F,#707A9F)}
-html[dir="rtl"] .banner{background:linear-gradient(270deg,#16244F 0%,#2C3B6E 34%,rgba(80,92,135,.75) 52%,rgba(112,122,159,0) 66%),url(banner.jpg) left center/auto 100% no-repeat,linear-gradient(270deg,#16244F,#707A9F)}
+  background:linear-gradient(90deg,#01474D 0%,#0A5E63 34%,rgba(40,110,115,.75) 52%,rgba(95,143,146,0) 66%),url(banner.jpg) right center/auto 100% no-repeat,linear-gradient(90deg,#01474D,#5F8F92)}
+html[dir="rtl"] .banner{background:linear-gradient(270deg,#01474D 0%,#0A5E63 34%,rgba(40,110,115,.75) 52%,rgba(95,143,146,0) 66%),url(banner.jpg) left center/auto 100% no-repeat,linear-gradient(270deg,#01474D,#5F8F92)}
 .banner.sm{min-height:128px;padding-bottom:50px}
 .banner .hi{font-size:16px;opacity:.95}
-.banner h1{margin:2px 0 6px;font-size:29px;font-weight:600;text-shadow:0 1px 6px rgba(10,20,50,.35);line-height:1.2}
+.banner h1{margin:2px 0 6px;font-size:29px;font-weight:600;text-shadow:0 1px 6px rgba(1,40,44,.35);line-height:1.2}
 .banner.sm h1{font-size:24px}
 .banner .meta{font-size:14.5px;opacity:.95}
 .banner .right{margin-inline-start:auto;display:grid;gap:14px;justify-items:end}
 .icons{display:flex;gap:10px;align-items:center}
-.ibtn{width:38px;height:38px;border-radius:50%;background:rgba(10,20,45,.55);display:grid;place-items:center;border:0;color:#fff;position:relative}
-.ibtn:hover{background:rgba(10,20,45,.75)}
+.ibtn{width:38px;height:38px;border-radius:50%;background:rgba(1,40,44,.55);display:grid;place-items:center;border:0;color:#fff;position:relative}
+.ibtn:hover{background:rgba(1,40,44,.75)}
 .ibtn.lang{width:auto;border-radius:19px;padding:0 12px;font-weight:600;font-size:13px;gap:6px;display:flex}
 .ibtn em{position:absolute;top:5px;right:7px;width:8px;height:8px;border-radius:50%;background:#E53935}
 .avatar{width:38px;height:38px;border-radius:50%;background:#fff;color:var(--navy);display:grid;place-items:center;font-weight:700;font-size:13px;border:0}
@@ -68,8 +68,8 @@ html[dir="rtl"] .banner{background:linear-gradient(270deg,#16244F 0%,#2C3B6E 34%
 .g3c{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr)}
 .btn{display:inline-flex;align-items:center;gap:7px;border-radius:9px;padding:8px 14px;font-size:13.5px;font-weight:600;border:1.5px solid #E2C98F;background:#fff;color:var(--navy);white-space:nowrap}
 .btn:hover{background:var(--gold-soft)}
-.btn.pri{background:linear-gradient(180deg,#1C3466,var(--navy));border-color:var(--navy);color:#fff}
-.btn.pri:hover{background:#1C3466}
+.btn.pri{background:linear-gradient(180deg,#03616A,var(--navy));border-color:var(--navy);color:#fff}
+.btn.pri:hover{background:#03616A}
 .btn.gold{background:linear-gradient(90deg,var(--gold-l),var(--gold));border-color:var(--gold);color:var(--navy)}
 .btn.danger{border-color:#EFC2BE;color:var(--bad)}
 .btn.sm{padding:5px 10px;font-size:12.5px}
@@ -140,7 +140,7 @@ html[dir="rtl"] .chevfoot{flex-direction:row-reverse}
 .rows{display:grid;gap:8px}
 .rowtile{border-radius:10px;padding:10px 14px;color:#fff;display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:10px;border:0;text-align:start}
 .rowtile b{font-size:19px}
-.rowtile.light{color:var(--navy);background:#fff;border:1px solid #E6EAF1;box-shadow:0 1px 3px rgba(20,36,74,.05);grid-template-columns:26px 1fr auto auto}
+.rowtile.light{color:var(--navy);background:#fff;border:1px solid #E6EAF1;box-shadow:0 1px 3px rgba(1,71,77,.05);grid-template-columns:26px 1fr auto auto}
 .rowtile.light svg{color:var(--gold)}
 .rowtile.light span{font-size:11.5px;color:var(--bad);min-width:72px;text-align:end}
 .upd{display:grid}
@@ -219,7 +219,7 @@ tr.warnrow td{background:#FFFBF3}
 
 /* ---------- login ---------- */
 .login{display:grid;grid-template-columns:1.05fr 1fr;min-height:100vh}
-.login-l{background:linear-gradient(180deg,rgba(15,30,61,.25) 0%,rgba(15,30,61,.1) 14%,rgba(15,30,61,.6) 26%,#0F1E3D 36%),url(banner.jpg) center 0/100% auto no-repeat,#0F1E3D;color:#E9EDF5;padding:48px;display:flex;flex-direction:column;gap:22px}
+.login-l{background:linear-gradient(180deg,rgba(1,58,63,.3) 0%,rgba(1,58,63,.1) 10%,rgba(1,58,63,.75) 19%,#013A3F 25%),url(banner.jpg) center 0/100% auto no-repeat,#013A3F;color:#E9EDF5;padding:48px;display:flex;flex-direction:column;gap:22px}
 .login-l .grow{flex:1}
 .login-l h2{font-size:32px;color:#fff;margin:0;line-height:1.25;font-weight:600;max-width:18ch}
 .login-l p{max-width:46ch;color:#C7D0E2;font-size:15px;margin:0}
@@ -231,7 +231,7 @@ tr.warnrow td{background:#FFFBF3}
 .err{color:var(--bad);font-size:13px}
 
 /* ---------- modal & toast ---------- */
-.modal-bg{position:fixed;inset:0;background:rgba(11,23,48,.45);display:grid;place-items:center;z-index:100;padding:16px}
+.modal-bg{position:fixed;inset:0;background:rgba(1,40,44,.45);display:grid;place-items:center;z-index:100;padding:16px}
 .modal{background:#fff;border-radius:14px;width:min(640px,100%);max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.25)}
 .modal header{display:flex;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line)}
 .modal header h3{margin:0;font-size:17px}
@@ -309,8 +309,8 @@ html[dir="rtl"] .nav.sub{padding:7px 40px 7px 12px}
 .nav.par{color:#fff;font-weight:600;background:rgba(255,255,255,.07)}
 /* reports hub */
 .hub{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;max-width:900px}
-.hubtile{display:grid;gap:6px;justify-items:start;text-align:start;background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px;cursor:pointer;color:var(--navy);font:inherit;box-shadow:0 1px 3px rgba(20,36,74,.06)}
-.hubtile:hover{border-color:var(--gold);box-shadow:0 4px 14px rgba(20,36,74,.1)}
+.hubtile{display:grid;gap:6px;justify-items:start;text-align:start;background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px;cursor:pointer;color:var(--navy);font:inherit;box-shadow:0 1px 3px rgba(1,71,77,.06)}
+.hubtile:hover{border-color:var(--gold);box-shadow:0 4px 14px rgba(1,71,77,.1)}
 .hubtile svg{color:var(--gold)}
 .hubtile b{font-size:19px}
 .hubtile small{color:var(--mut);font-size:13px}
@@ -328,7 +328,7 @@ html[dir="rtl"] .nav.grp.open .chev-i{transform:rotate(90deg)}
 .navkids.open{display:block}
 .navkids .nav.sub{margin-top:0}
 /* header filter groups on the dashboard */
-.pgrp{display:flex;gap:6px;align-items:center;background:rgba(14,28,66,.62);border-radius:12px;padding:4px 6px 4px 10px;backdrop-filter:blur(2px)}
+.pgrp{display:flex;gap:6px;align-items:center;background:rgba(1,58,63,.62);border-radius:12px;padding:4px 6px 4px 10px;backdrop-filter:blur(2px)}
 html[dir="rtl"] .pgrp{padding:4px 10px 4px 6px}
 .pgrp>small{color:#fff;font-size:11.5px;font-weight:600;letter-spacing:.2px;white-space:nowrap;opacity:.9}
 .pgrp .pick{padding:6px 10px;font-size:13.5px}
@@ -343,4 +343,12 @@ html[dir="rtl"] .pgrp{padding:4px 10px 4px 6px}
 /* sign in / create account tabs */
 .authtabs{display:grid;grid-template-columns:1fr 1fr;background:#F1F4F9;border-radius:10px;padding:4px;gap:4px}
 .authtabs button{border:0;background:none;border-radius:8px;padding:9px;font:inherit;font-weight:600;color:var(--mut);cursor:pointer}
-.authtabs button.on{background:#fff;color:var(--navy);box-shadow:0 1px 4px rgba(20,36,74,.12)}
+.authtabs button.on{background:#fff;color:var(--navy);box-shadow:0 1px 4px rgba(1,71,77,.12)}
+
+/* Nama logo (white) */
+.nama-logo{display:block;background:url(logo-nama.png) left center/contain no-repeat;width:150px;height:93px}
+html[dir="rtl"] .nama-logo{background-position:right center}
+.brand .nama-logo{width:156px;height:97px;margin-bottom:6px}
+.brand b{font-size:17px}
+.logo-badge{display:inline-block;background:var(--navy);border-radius:14px;padding:12px 16px}
+.logo-badge .nama-logo{width:120px;height:75px}
