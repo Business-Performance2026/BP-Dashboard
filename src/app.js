@@ -196,7 +196,7 @@ function render(){
    <div class="banner ${big?"":"sm"}">
     <button class="ibtn menu-btn" id="menuBtn" aria-label="Menu">${ic("menu",20)}</button>
     <div style="min-width:0">${big?`<div class="hi">${t(greet())}, ${esc(nameOf(Store.user.email))}</div>`:""}<h1>${TITLES[v].split(" · ").map(x=>t(x)).join(" · ")}</h1>
-     <div class="meta">${ctxOf(v)==="docs"?`${docList().length} ${t("of")} ${S.docs.length} ${t("documents")}${UI.docF.section?" · "+esc(UI.docF.section):""}`:`${esc(C().name)} &nbsp;|&nbsp; ${big?t("12-Week Plan"):`${t("Sprint")} ${n} · <span class="ltr">${esc(shortPeriod(sp))}</span>`}`}</div></div>
+     ${big?"":`<div class="meta">${ctxOf(v)==="docs"?`${docList().length} ${t("of")} ${S.docs.length} ${t("documents")}${UI.docF.section?" · "+esc(UI.docF.section):""}`:`${esc(C().name)} &nbsp;|&nbsp; ${`${t("Sprint")} ${n} · <span class="ltr">${esc(shortPeriod(sp))}</span>`}`}</div>`}</div>
     <div class="right"><div class="icons">
       <button class="ibtn lang" id="langBtn" title="${lang==="en"?"العربية":"English"}">${ic("globe",17)}${lang==="en"?"عربي":"EN"}</button>
       <button class="ibtn" id="bellBtn" title="${t("Needs attention")}">${ic("bell",19)}${alerts().length?"<em></em>":""}</button>
