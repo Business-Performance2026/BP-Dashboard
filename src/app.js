@@ -188,9 +188,9 @@ function render(){
   const n=UI.sprint, sp=sprints().find(s=>s.n===n);
   const initials=(Store.user.email||"U").slice(0,2).toUpperCase();
   $("#root").innerHTML=`<div class="app ${UI.menu?"menu-open":""}">
-  <aside class="side"><div class="brand"><span class="nama-logo" role="img" aria-label="Nama Water Services"></span><b>Business Performance Platform</b></div>
+  <aside class="side"><div class="brand"><span class="nama-logo" role="img" aria-label="Nama Water Services"></span></div>
    ${navHtml(v)}
-   <div class="mode">${Store.mode==="firebase"?`<b>${t("Live")}</b> · Firebase`:`<b>${t("Preview mode")}</b><br>${t("Data is saved in this browser only.")}`}</div>
+   ${Store.mode==="firebase"?"":`<div class="mode"><b>${t("Preview mode")}</b><br>${t("Data is saved in this browser only.")}</div>`}
    <div class="sky"></div></aside>
   <div class="main">
    <div class="banner ${big?"":"sm"}">
@@ -241,7 +241,7 @@ function showAlerts(){const a=alerts();modal(t("Needs attention"),a.length?`<div
 /* ================= login ================= */
 function renderLogin(){
   const up=UI.authMode==="up";
-  $("#root").innerHTML=`<div class="login"><div class="login-l"><div style="display:grid;gap:14px;justify-items:start"><span class="nama-logo" role="img" aria-label="Nama Water Services" style="width:180px;height:112px"></span><b style="color:#fff;font-size:22px;line-height:1.15">Business Performance Platform</b></div>
+  $("#root").innerHTML=`<div class="login"><div class="login-l"><div style="display:grid;gap:14px;justify-items:start"><span class="nama-logo" role="img" aria-label="Nama Water Services" style="width:180px;height:112px"></span></div>
    <div class="grow"></div><h2>${t("Documents, sprint plans and CEO reports in one place.")}</h2>
    <p>${t("Planning & Asset Management · track PAM documentation with every section, update the 12-week plan sprint by sprint, and export the sprint report in the official form.")}</p></div>
   <div class="login-r"><form class="form" id="loginForm" novalidate>
