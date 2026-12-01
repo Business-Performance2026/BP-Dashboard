@@ -423,3 +423,10 @@ html[dir="rtl"] .nama-logo{background-position:right center}
 @media (max-width:900px){.bsc-form{grid-template-columns:1fr 1fr}.bsc-form .field{grid-column:auto!important}.bsc-form .field:nth-child(2),.bsc-form .field:nth-child(3){grid-column:1/-1!important}.bsc-hrow{flex-wrap:wrap}}
 @media (max-width:560px){.bsc-t th:nth-child(5),.bsc-t td:nth-child(5),.bsc-t th:nth-child(6),.bsc-t td:nth-child(6){display:none}.bsc-pbx .bar{display:block!important;width:60px}}
 @media print{.toast,.tabbar,.sheet-bg{display:none!important}}
+/* KPIs: type pill + segmented filter */
+.ty{display:inline-flex;border-radius:6px;padding:2px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.ty.a{background:var(--gold-soft);color:var(--gold-d)}.ty.b{background:#E2F1F1;color:#03616A}
+.segs{display:inline-flex;background:#EEF1F5;border-radius:9px;padding:3px;gap:2px;margin-inline-start:12px}
+.segs button{border:0;background:none;padding:5px 12px;border-radius:7px;font-size:12.5px;font-weight:600;color:var(--mut)}
+.segs button.on{background:#fff;color:var(--navy);box-shadow:var(--shadow)}
+.nav.sub .nl{text-align:start}

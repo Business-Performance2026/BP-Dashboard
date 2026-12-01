@@ -431,6 +431,13 @@ html[dir="rtl"] .nama-logo{background-position:right center}
 @media (max-width:900px){.bsc-form{grid-template-columns:1fr 1fr}.bsc-form .field{grid-column:auto!important}.bsc-form .field:nth-child(2),.bsc-form .field:nth-child(3){grid-column:1/-1!important}.bsc-hrow{flex-wrap:wrap}}
 @media (max-width:560px){.bsc-t th:nth-child(5),.bsc-t td:nth-child(5),.bsc-t th:nth-child(6),.bsc-t td:nth-child(6){display:none}.bsc-pbx .bar{display:block!important;width:60px}}
 @media print{.toast,.tabbar,.sheet-bg{display:none!important}}
+/* KPIs: type pill + segmented filter */
+.ty{display:inline-flex;border-radius:6px;padding:2px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.ty.a{background:var(--gold-soft);color:var(--gold-d)}.ty.b{background:#E2F1F1;color:#03616A}
+.segs{display:inline-flex;background:#EEF1F5;border-radius:9px;padding:3px;gap:2px;margin-inline-start:12px}
+.segs button{border:0;background:none;padding:5px 12px;border-radius:7px;font-size:12.5px;font-weight:600;color:var(--mut)}
+.segs button.on{background:#fff;color:var(--navy);box-shadow:var(--shadow)}
+.nav.sub .nl{text-align:start}
 
 </style>
 </head>
@@ -3544,6 +3551,19 @@ window.SEED_BSC = [
 {"id":"b7","no":7,"title":"Quarterly Management Report","subtitle":"Executive review","status":"Completed","progress":50,"updates":[{"id":"u7a","text":"Q2 submitted"}]}
 ];
 
+/* KPIs & Initiatives seed (from the KPIs screenshot, 1 Dec 2026). Progress null = no % given. */
+window.SEED_KPI = [
+{"id":"k1","no":1,"title":"Trainings In-house","type":"KPI","subtitle":"70% based on last report","status":"Ongoing","progress":70,"note":"updated up to Q2","tasks":[]},
+{"id":"k2","no":2,"title":"TDP Training Plan","type":"Initiative","subtitle":"On going (First stage)","status":"Ongoing","progress":null,"note":"Under progress","tasks":[]},
+{"id":"k3","no":3,"title":"Trainings Overseas","type":"KPI","subtitle":"40% based on last report","status":"Ongoing","progress":40,"note":"KPI updated Q2","tasks":[]},
+{"id":"k4","no":4,"title":"Overseas Training Opportunities","type":"Initiative","subtitle":"Building relations","status":"Ongoing","progress":null,"note":"Under progress","tasks":[]},
+{"id":"k5","no":5,"title":"Events Report","type":"KPI","subtitle":"Updated Q2","status":"Ongoing","progress":null,"note":"","tasks":[]},
+{"id":"k6","no":6,"title":"IMS Quality Audit","type":"KPI","subtitle":"Uploaded 27 July","status":"Ongoing","progress":null,"note":"Deadline 31 Dec 2026","due":"2026-12-31","tasks":[]},
+{"id":"k7","no":7,"title":"Culture Survey","type":"KPI","subtitle":"100% closed","status":"Completed","progress":100,"note":"Sent to Talent","tasks":[]},
+{"id":"k8","no":8,"title":"Internal Culture Survey","type":"Initiative","subtitle":"60%","status":"Ongoing","progress":60,"note":"Under progress","tasks":[]},
+{"id":"k9","no":9,"title":"Manual of Authority","type":"Initiative","subtitle":"Done approved","status":"Completed","progress":null,"note":"Version 2","tasks":[]}
+];
+
 </script>
 <script>/* template.js */
 /* The original Word form, used to build the sprint report */
@@ -3767,7 +3787,38 @@ const AR={
 "Open tasks (not completed)":"المهام المفتوحة (غير المكتملة)",
 "All goals":"كل الأهداف",
 "Goal status":"حالة الهدف",
-"The Excel file has a Summary sheet and a Tasks sheet with every task of the selected goals.":"ملف Excel فيه ورقة ملخص وورقة مهام فيها كل مهام الأهداف المختارة."
+"The Excel file has a Summary sheet and a Tasks sheet with every task of the selected goals.":"ملف Excel فيه ورقة ملخص وورقة مهام فيها كل مهام الأهداف المختارة.",
+"KPIs":"مؤشرات الأداء KPIs",
+"KPIs & Initiatives":"مؤشرات الأداء والمبادرات",
+"KPIs · Reports":"KPIs · التقارير",
+"KPIs Reports":"تقارير KPIs",
+"KPI":"مؤشر أداء",
+"Initiative":"مبادرة",
+"Initiatives":"المبادرات",
+"Note":"ملاحظة",
+"Item":"البند",
+"Items":"البنود",
+"items":"بنود",
+"No items yet. Add the first one.":"ما فيه بنود للحين. أضف أول بند.",
+"Add item":"إضافة بند",
+"Item title":"اسم البند",
+"Delete item":"حذف البند",
+"New item":"بند جديد",
+"Editing item":"تعديل البند",
+"This item was not found.":"ما لقينا هذا البند.",
+"Back to KPIs":"رجوع إلى KPIs",
+"Open an item to see its tasks and edit it.":"افتح البند عشان تشوف مهامه وتعدله.",
+"of items with a progress value":"من البنود اللي لها نسبة",
+"KPI item added":"تمت إضافة بند KPI",
+"KPI item edited":"تم تعديل بند KPI",
+"KPI item deleted":"تم حذف بند KPI",
+"Delete this item and all its tasks?":"حذف هذا البند وكل مهامه؟",
+"Enter an item title.":"اكتب اسم البند.",
+"KPIs summary (all items)":"ملخص KPIs (كل البنود)",
+"Items and tasks (detailed)":"البنود والمهام (تفصيلي)",
+"All items":"كل البنود",
+"Item status":"حالة البند",
+"The Excel file has a Summary sheet and a Tasks sheet with every task of the selected items.":"ملف Excel فيه ورقة ملخص وورقة مهام فيها كل مهام البنود المختارة."
 };
 let cur="en";
 const t=s=>cur==="ar"?(AR[s]!=null?AR[s]:s):s;
@@ -3896,7 +3947,7 @@ const Store={
 /* ================= state & calculations ================= */
 let S=null;                     // app data
 const VIEWS={},BIND={};
-const UI={nav:{},view:"dashboard",cycle:null,sprint:null,open:{},docF:{section:"",type:"",focal:"",status:"",q:""},planF:{status:"",dep:""},bscRep:{type:"summary",goal:"",status:""},bscEdit:null,rep:{group:null,type:null,sprint:null},imp:null,menu:false};
+const UI={nav:{},view:"dashboard",cycle:null,sprint:null,open:{},docF:{section:"",type:"",focal:"",status:"",q:""},planF:{status:"",dep:""},trRep:{bsc:{type:"summary",goal:"",status:"",ty:""},kpi:{type:"summary",goal:"",status:"",ty:""}},trEdit:null,trF:{},rep:{group:null,type:null,sprint:null},imp:null,menu:false};
 let saveTimer=null;
 function persist(msg){clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{try{await Store.save(S);toast(msg||t("Saved"))}catch(e){toast(t("Could not save: ")+fbMsg(e))}},350)}
 function log(text,kind){S.log=S.log||[];S.log.unshift({at:new Date().toISOString(),by:Store.user&&Store.user.email||"",text,kind:kind||"info"});S.log=S.log.slice(0,300)}
@@ -3911,7 +3962,7 @@ function migrate(d){
   if(!d.cycles){const c=Object.assign({},d.cycle||{});const m=String(c.name||"").match(/\d+/);c.no=m?+m[0]:8;c.id="c"+c.no;c.goals=d.goals||[];c.progress=d.progress||{};
     d={version:2,cycles:[c],docs:d.docs||[],log:d.log||[],updated:d.updated};}
   d.cycles.forEach(c=>{c.goals=c.goals||[];c.progress=c.progress||{};c.sprints=c.sprints||[];if(!c.id)c.id="c"+c.no});
-  bscMigrate(d);
+  Object.values(TR).forEach(x=>x.migrate(d));
   return d;
 }
 const sprints=()=>C().sprints;
@@ -3942,18 +3993,20 @@ const uniq=k=>[...new Set(S.docs.map(d=>d[k]).filter(Boolean))].sort();
 const NAV=[{k:"dashboard",i:"home",l:"Dashboard"},
   {g:"plan",go:"plan",i:"cal",l:"12-Week Plan",kids:[["plan","cal","Plan & progress"],["plan-import","up","Import file"]]},
   {g:"docs",go:"docs",i:"docs",l:"PAM Documentation",kids:[["docs","docs","Documents"],["docs-import","up","Import file"]]},
-  {g:"bsc",go:"bsc",i:"target",l:"BSC",kids:()=>bscKids()},0,
+  {g:"bsc",go:"bsc",i:"target",l:"BSC",kids:()=>TR.bsc.kids()},
+  {g:"kpi",go:"kpi",i:"bars",l:"KPIs",kids:()=>TR.kpi.kids()},0,
   {g:"reports",i:"rep",l:"Reports",kids:[["reports-plan","cal","12-Week Plan"],["reports-docs","docs","PAM Documentation"]]},
   {k:"settings",i:"set",l:"Settings"}];
-const TITLES={dashboard:"Business Performance Overview",plan:"12-Week Plan","plan-import":"12-Week Plan · Import file",docs:"PAM Documentation","docs-import":"PAM Documentation · Import file","reports-plan":"Reports · 12-Week Plan","reports-docs":"Reports · PAM Documentation",bsc:"BSC · Balanced Scorecard","bsc-goal":"BSC","bsc-reports":"BSC · Reports",settings:"Settings"};
-const ctxOf=v=>v==="dashboard"?"both":/^bsc/.test(v)?"bsc":(/^docs|reports-docs/.test(v)?"docs":"plan");
+const TITLES={dashboard:"Business Performance Overview",plan:"12-Week Plan","plan-import":"12-Week Plan · Import file",docs:"PAM Documentation","docs-import":"PAM Documentation · Import file","reports-plan":"Reports · 12-Week Plan","reports-docs":"Reports · PAM Documentation",bsc:"BSC · Balanced Scorecard","bsc-goal":"BSC","bsc-reports":"BSC · Reports",kpi:"KPIs & Initiatives","kpi-goal":"KPIs","kpi-reports":"KPIs · Reports",settings:"Settings"};
+const ctxOf=v=>v==="dashboard"?"both":/^(bsc|kpi)/.test(v)?"bsc":(/^docs|reports-docs/.test(v)?"docs":"plan");
 const kidsOf=x=>typeof x.kids==="function"?x.kids():x.kids;
-const vk=v=>/^bsc-g-/.test(v)?"bsc-goal":v;
+const trOf=v=>TR[(v.match(/^(bsc|kpi)/)||[])[1]];
+const vk=v=>{const m=v.match(/^(bsc|kpi)-g-/);return m?m[1]+"-goal":v};
 const groupOf=v=>{for(const x of NAV){if(x&&x.kids&&kidsOf(x).some(k=>k[0]===v))return x.g}return null};
 function navHtml(v){return NAV.map(x=>{if(!x)return "<hr>";if(!x.kids)return `<a class="nav ${x.k===v?"on":""}" href="#${x.k}">${ic(x.i,19)}${t(x.l)}</a>`;
   const open=UI.nav[x.g]!=null?UI.nav[x.g]:groupOf(v)===x.g;const inside=groupOf(v)===x.g;
   return `<button class="nav grp ${inside?"par":""} ${open?"open":""}" data-grp-nav="${x.g}" aria-expanded="${open}">${ic(x.i,19)}<span style="flex:1">${t(x.l)}</span><svg class="chev-i" viewBox="0 0 20 20" width="14" height="14"><path d="M7 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-   <div class="navkids ${open?"open":""}">${kidsOf(x).map(k=>`<a class="nav sub ${k[0]===v?"on":""}" href="#${k[0]}">${ic(k[1],16)}<span class="nl">${esc(t(k[2]))}</span></a>`).join("")}</div>`}).join("")}
+   <div class="navkids ${open?"open":""}">${kidsOf(x).map(k=>`<a class="nav sub ${k[0]===v?"on":""}" href="#${k[0]}">${ic(k[1],16)}<span class="nl" dir="auto">${esc(t(k[2]))}</span></a>`).join("")}</div>`}).join("")}
 function pickersHtml(v){const cx=ctxOf(v),F=UI.docF;
   const cyc=`<label class="pick">${ic("layers")}<select id="pickCycle" aria-label="${t("Cycle")}">${cyclesDesc().map(c=>`<option value="${c.id}" ${c===C()?"selected":""}>${esc(c.name)}${c===latestCycle()?" · "+t("latest"):""}</option>`).join("")}</select></label>`;
   const spr=`<label class="pick">${ic("cal")}<select id="pickSprint" aria-label="${t("Sprint")}">${sprints().map(s=>`<option value="${s.n}" ${s.n===UI.sprint?"selected":""}>${t("Sprint")} ${s.n}</option>`).join("")}</select></label>`;
@@ -3979,8 +4032,8 @@ function render(){
   <div class="main">
    <div class="banner ${big?"":"sm"}">
     <button class="ibtn menu-btn" id="menuBtn" aria-label="Menu">${ic("menu",20)}</button>
-    <div style="min-width:0">${big?`<div class="hi">${t(greet())}, ${esc(nameOf(Store.user.email))}</div>`:""}<h1>${vk(v)==="bsc-goal"?"BSC · "+esc((bscGoal(v.slice(6))||(UI.bscEdit&&UI.bscEdit.draft)||{}).title||t("New goal")):TITLES[v].split(" · ").map(x=>t(x)).join(" · ")}</h1>
-     ${big?"":`<div class="meta">${ctxOf(v)==="bsc"?esc(bscMeta(v)):ctxOf(v)==="docs"?`${docList().length} ${t("of")} ${S.docs.length} ${t("documents")}${UI.docF.section?" · "+esc(UI.docF.section):""}`:`${esc(C().name)} &nbsp;|&nbsp; ${`${t("Sprint")} ${n} · <span class="ltr">${esc(shortPeriod(sp))}</span>`}`}</div>`}</div>
+    <div style="min-width:0">${big?`<div class="hi">${t(greet())}, ${esc(nameOf(Store.user.email))}</div>`:""}<h1>${/-goal$/.test(vk(v))?esc(trOf(v).cfg.label)+" · "+esc((trOf(v).goal(v.replace(/^\w+-g-/,""))||(UI.trEdit&&UI.trEdit.draft)||{}).title||t("New goal")):TITLES[v].split(" · ").map(x=>t(x)).join(" · ")}</h1>
+     ${big?"":`<div class="meta">${ctxOf(v)==="bsc"?esc(trOf(v).meta(v)):ctxOf(v)==="docs"?`${docList().length} ${t("of")} ${S.docs.length} ${t("documents")}${UI.docF.section?" · "+esc(UI.docF.section):""}`:`${esc(C().name)} &nbsp;|&nbsp; ${`${t("Sprint")} ${n} · <span class="ltr">${esc(shortPeriod(sp))}</span>`}`}</div>`}</div>
     <div class="right"><div class="icons">
       <button class="ibtn lang" id="langBtn" title="${lang==="en"?"العربية":"English"}">${ic("globe",17)}${lang==="en"?"عربي":"EN"}</button>
       <button class="ibtn" id="bellBtn" title="${t("Needs attention")}">${ic("bell",19)}${alerts().length?"<em></em>":""}</button>
@@ -4001,11 +4054,11 @@ function tabbarHtml(v){const grp=groupOf(v);
    ${tab("docs","docs","DOC",grp==="docs"||v==="docs",'data-go="docs"')}
    <button class="tb home ${v==="dashboard"?"on":""}" data-go="dashboard" aria-label="${t("Dashboard")}"><i>${ic("home",26)}</i></button>
    ${tab("plan","cal","12W",grp==="plan"||v==="plan",'data-go="plan"')}
-   ${tab("more","menu",t("More"),/^bsc/.test(v),'data-sheet="more"')}
+   ${tab("more","menu",t("More"),/^(bsc|kpi)/.test(v),'data-sheet="more"')}
   </nav>${sheet}`}
 function sheetHtml(k){const it=(go,icon,label,extra)=>`<button class="sh-it" ${go?`data-go="${go}"`:""} ${extra||""}>${ic(icon,20)}<span>${label}</span></button>`;
-  const body=k==="reports"?it("reports-plan","cal",t("12-Week Plan"))+it("reports-docs","docs",t("PAM Documentation"))+it("bsc-reports","target","BSC")
-   :it("bsc","target","BSC")+it("plan-import","up",t("12-Week Plan")+" · "+t("Import file"))+it("docs-import","up",t("PAM Documentation")+" · "+t("Import file"))+it("settings","set",t("Settings"))+it("","globe",lang==="en"?"العربية":"English",'data-lang="1"')+it("","out",t("Sign out"),'data-signout="1"');
+  const body=k==="reports"?it("reports-plan","cal",t("12-Week Plan"))+it("reports-docs","docs",t("PAM Documentation"))+it("bsc-reports","target","BSC")+it("kpi-reports","bars","KPIs")
+   :it("bsc","target","BSC")+it("kpi","bars","KPIs")+it("plan-import","up",t("12-Week Plan")+" · "+t("Import file"))+it("docs-import","up",t("PAM Documentation")+" · "+t("Import file"))+it("settings","set",t("Settings"))+it("","globe",lang==="en"?"العربية":"English",'data-lang="1"')+it("","out",t("Sign out"),'data-signout="1"');
   return `<div class="sheet-bg" id="sheetBg"><div class="sheet" role="dialog" aria-label="${k==="reports"?t("Reports"):t("More")}"><div class="sh-grip"></div><b class="sh-t">${k==="reports"?t("Reports"):t("More")}</b>${body}</div></div>`}
 function bindTabbar(){
   document.querySelectorAll(".tabbar [data-go],.sheet [data-go]").forEach(b=>b.onclick=()=>{UI.sheet=null;if(location.hash==="#"+b.dataset.go)render();else location.hash=b.dataset.go});
@@ -4304,161 +4357,178 @@ async function exportDocsXlsx(list){
   download(blob,`PAM Documents ${today()}.xlsx`);
 }
 
-/* ================= BSC ================= */
-// S.bsc.goals[] = {id,no,title,subtitle,owner,due,status,progress(0-100|null),tasks:[{id,title,status,progress,due,owner,note,updated}]}
+/* ================= BSC & KPIs: one tracker per section (goal/item pages with tasks, reports) ================= */
+const TR={};
+function Tracker(cfg){const K=cfg.key,D=()=>S[K],W=cfg.words||{},tt=s=>t(W[s]||s),TY=cfg.types||null,ONE=cfg.one||"Goal",MANY=cfg.many||"Goals";
+// D().goals[] = {id,no,title,subtitle,owner,due,status,progress(0-100|null),tasks:[{id,title,status,progress,due,owner,note,updated}]}
 const BSC_ST=["Not started","Ongoing","On hold","Completed"];
 const BSC_CLS={"Not started":"gray","Ongoing":"ok","On hold":"warn","Completed":"done"};
-const bscGoals=()=>S.bsc.goals.slice().sort((a,b)=>(a.no||0)-(b.no||0));
-const bscGoal=id=>S.bsc.goals.find(g=>g.id===id);
+const bscGoals=()=>D().goals.slice().sort((a,b)=>(a.no||0)-(b.no||0));
+const bscGoal=id=>D().goals.find(g=>g.id===id);
 const bscNo=n=>String(n||0).padStart(2,"0");
 const bscPct=v=>v==null||v===""||isNaN(v)?null:Math.max(0,Math.min(100,Math.round(+v)));
 const bscP=v=>v==null?"—":v+"%";
-const bscPill=s=>`<span class="st ${BSC_CLS[s]||"gray"}">${t(s||"—")}</span>`;
+const bscPill=s=>`<span class="st ${BSC_CLS[s]||"gray"}">${tt(s||"—")}</span>`;
+const tyPill=g=>TY&&g.type?`<span class="ty ${g.type===TY[0]?"a":"b"}">${tt(g.type)}</span>`:"";
+const tyF=()=>UI.trF[K]||"";
 const bscDone=g=>g.tasks.filter(k=>k.status==="Completed").length;
 function bscAvg(arr){const v=arr.map(k=>k.progress).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
 function bscLast(g){const d=g.tasks.map(k=>k.updated||"").concat(g.updated||"").filter(Boolean).sort();return d.length?d[d.length-1]:""}
 const fmtD=d=>d?new Date(d+"T00:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"";
 function bscMigrate(d){
-  if(!d.bsc)d.bsc={};
-  if(!Array.isArray(d.bsc.goals)){
-    const old=Array.isArray(d.bsc.tasks)?d.bsc.tasks:clone(window.SEED_BSC||[]);
-    d.bsc={goals:old.map(g=>({id:g.id,no:g.no,title:g.title,subtitle:g.subtitle||"",owner:g.owner||"",due:g.due||"",status:g.status||"Ongoing",progress:g.progress==null?null:g.progress,
+  if(!d[K])d[K]={};
+  if(!Array.isArray(d[K].goals)){
+    const old=Array.isArray(d[K].tasks)?d[K].tasks:clone(cfg.seed||[]);
+    d[K]={goals:old.map(g=>({id:g.id,no:g.no,title:g.title,subtitle:g.subtitle||"",owner:g.owner||"",due:g.due||"",status:g.status||"Ongoing",progress:g.progress==null?null:g.progress,type:g.type||(TY?TY[0]:""),note:g.note||"",
       tasks:(g.tasks&&g.tasks.length&&g.tasks[0].title!=null?g.tasks:(g.updates||[]).map(u=>({id:u.id,title:u.text,status:g.status==="Completed"?"Completed":"Ongoing",progress:null,due:"",owner:"",note:"",updated:u.date||""})))}))};
   }
-  d.bsc.goals.forEach(g=>{g.tasks=g.tasks||[]});
+  d[K].goals.forEach(g=>{g.tasks=g.tasks||[]});
 }
-const bscKids=()=>[["bsc","layers","Overview"]].concat(bscGoals().map(g=>["bsc-g-"+g.id,"target",`${g.no}. ${g.title}`])).concat([["bsc-reports","rep","BSC Reports"]]);
+const bscKids=()=>[[K,"layers","Overview"]].concat(bscGoals().map(g=>[K+"-g-"+g.id,"target",`${g.no}. ${g.title}`])).concat([[K+"-reports","rep",cfg.label+" Reports"]]);
 function bscMeta(v){
-  if(v==="bsc-reports")return `${S.bsc.goals.length} ${t("goals")}`;
-  const g=v.startsWith("bsc-g-")&&bscGoal(v.slice(6));if(g)return `${t("Goal")} ${bscNo(g.no)} · ${g.tasks.length} ${t("tasks")} · ${bscDone(g)} ${t("Completed")}`;
-  const a=S.bsc.goals,c=s=>a.filter(k=>k.status===s).length;return `${a.length} ${t("goals")} · ${c("Ongoing")} ${t("Ongoing")} · ${c("Completed")} ${t("Completed")}`}
+  if(v===K+"-reports")return `${D().goals.length} ${tt("goals")}`;
+  const g=v.startsWith(K+"-g-")&&bscGoal(v.slice(K.length+3));if(g)return `${tt("Goal")} ${bscNo(g.no)} · ${g.tasks.length} ${tt("tasks")} · ${bscDone(g)} ${tt("Completed")}`;
+  const a=D().goals,c=s=>a.filter(k=>k.status===s).length;return `${a.length} ${tt("goals")} · ${c("Ongoing")} ${tt("Ongoing")} · ${c("Completed")} ${tt("Completed")}`}
 function bscBar(p,cls){return `<div class="pbx bsc-pbx"><span class="bar ${cls||""}"><i style="width:${p||0}%"></i></span><b class="num ltr">${bscP(p)}</b></div>`}
 
 /* ---- overview: list of goals (open one to see and edit its tasks) ---- */
-VIEWS.bsc=()=>{
-  const all=bscGoals(),cnt=s=>all.filter(k=>k.status===s).length,avg=bscAvg(all),tt=all.reduce((a,g)=>a+g.tasks.length,0),td=all.reduce((a,g)=>a+bscDone(g),0);
+VIEWS[K]=()=>{
+  const every=bscGoals(),all=every.filter(g=>!tyF()||g.type===tyF()),cnt=s=>all.filter(k=>k.status===s).length,avg=bscAvg(all),nT=all.reduce((a,g)=>a+g.tasks.length,0),td=all.reduce((a,g)=>a+bscDone(g),0);
   const k=(icon,lab,val,sub)=>`<div class="card kc"><span class="ki">${ic(icon,46)}</span><div style="min-width:0"><div class="lab">${lab}</div><div class="val num">${val}</div><div class="sub">${sub}</div></div></div>`;
-  const kpis=`<div class="grid g4" style="margin-bottom:16px">${k("target",t("Goals"),all.length,`${cnt("Ongoing")} ${t("Ongoing")} | ${cnt("Completed")} ${t("Completed")}${cnt("On hold")?` | ${cnt("On hold")} ${t("On hold")}`:""}`)}
-    ${k("bars",t("Average progress"),avg==null?"—":Math.round(avg)+"%",t("of goals with a progress value"))}
-    ${k("layers",t("Tasks"),tt,`${td} ${t("Completed")} | ${tt-td} ${t("open")}`)}
-    ${k("cal",t("Last update"),`<span style="font-size:22px">${esc(fmtD(all.map(bscLast).filter(Boolean).sort().pop()||"")||"—")}</span>`,t("latest task update"))}</div>`;
+  const kpis=`<div class="grid g4" style="margin-bottom:16px">${k("target",tt("Goals"),all.length,TY?TY.map(x=>`${every.filter(g=>g.type===x).length} ${tt(x+"s")}`).join(" | "):`${cnt("Ongoing")} ${tt("Ongoing")} | ${cnt("Completed")} ${tt("Completed")}${cnt("On hold")?` | ${cnt("On hold")} ${tt("On hold")}`:""}`)}
+    ${k("bars",tt("Average progress"),avg==null?"—":Math.round(avg)+"%",tt("of goals with a progress value"))}
+    ${k("layers",tt("Tasks"),nT,`${td} ${tt("Completed")} | ${nT-td} ${tt("open")}`)}
+    ${k("cal",tt("Last update"),`<span style="font-size:22px">${esc(fmtD(all.map(bscLast).filter(Boolean).sort().pop()||"")||"—")}</span>`,tt("latest task update"))}</div>`;
   const rows=all.map(g=>{const cls=BSC_CLS[g.status]||"gray";return `<tr class="click" data-bgo="${g.id}"><td><span class="bsc-no ${cls} num">${bscNo(g.no)}</span></td><td><b dir="auto" class="bsc-tt">${esc(g.title)}</b><div class="bsc-ds" dir="auto">${esc(g.subtitle||"")}</div></td>
-    <td>${bscPill(g.status)}</td><td>${bscBar(g.progress,cls)}</td><td class="num c">${bscDone(g)} / ${g.tasks.length}</td><td class="ltr" style="color:var(--mut);white-space:nowrap">${esc(fmtD(bscLast(g))||"—")}</td><td class="bsc-go">›</td></tr>`}).join("");
-  return `${kpis}<div class="card" style="padding:0"><div class="toolbar" style="padding:12px 16px;border-bottom:1px solid var(--line)"><b style="font-size:15px">${t("BSC goals")}</b><span class="sp"></span><span style="font-size:12.5px;color:var(--mut)">${t("Open a goal to see its tasks and edit it.")}</span><button class="btn pri" id="bAdd">${ic("plus",16)} ${t("Add goal")}</button></div>
-   <div class="tablewrap" style="border-radius:0 0 14px 14px"><table class="t bsc-t"><thead><tr><th style="width:52px">#</th><th>${t("Goal")}</th><th>${t("Status")}</th><th style="width:170px">${t("Progress")}</th><th>${t("Tasks done")}</th><th>${t("Last update")}</th><th></th></tr></thead>
-   <tbody>${rows||`<tr><td colspan="7" class="empty">${t("No BSC goals yet. Add the first one.")}</td></tr>`}</tbody></table></div></div>`;
+    ${TY?`<td>${tyPill(g)}</td>`:""}<td>${bscPill(g.status)}</td><td>${bscBar(g.progress,cls)}</td><td class="num c">${bscDone(g)} / ${g.tasks.length}</td><td class="ltr" style="color:var(--mut);white-space:nowrap">${esc(fmtD(bscLast(g))||"—")}</td><td class="bsc-go">›</td></tr>`}).join("");
+  return `${kpis}<div class="card" style="padding:0"><div class="toolbar" style="padding:12px 16px;border-bottom:1px solid var(--line)"><b style="font-size:15px">${tt("BSC goals")}</b>${TY?`<div class="segs">${[""].concat(TY).map(x=>`<button class="${tyF()===x?"on":""}" data-tyf="${x}">${x?tt(x+"s"):tt("All")}</button>`).join("")}</div>`:""}<span class="sp"></span><span style="font-size:12.5px;color:var(--mut)">${tt("Open a goal to see its tasks and edit it.")}</span><button class="btn pri" id="bAdd">${ic("plus",16)} ${tt("Add goal")}</button></div>
+   <div class="tablewrap" style="border-radius:0 0 14px 14px"><table class="t bsc-t"><thead><tr><th style="width:52px">#</th><th>${tt("Goal")}</th>${TY?`<th>${tt("Type")}</th>`:""}<th>${tt("Status")}</th><th style="width:170px">${tt("Progress")}</th><th>${tt("Tasks done")}</th><th>${tt("Last update")}</th><th></th></tr></thead>
+   <tbody>${rows||`<tr><td colspan="8" class="empty">${tt("No BSC goals yet. Add the first one.")}</td></tr>`}</tbody></table></div></div>`;
 };
-BIND.bsc=()=>{
-  document.querySelectorAll("[data-bgo]").forEach(r=>r.onclick=()=>{location.hash="bsc-g-"+r.dataset.bgo});
-  $("#bAdd").onclick=()=>{const g={id:"b"+Date.now(),no:S.bsc.goals.reduce((m,x)=>Math.max(m,x.no||0),0)+1,title:"",subtitle:"",owner:"",due:"",status:"Ongoing",progress:0,tasks:[],isNew:true};
-    UI.bscEdit={id:g.id,draft:g};location.hash="bsc-g-"+g.id};
+BIND[K]=()=>{
+  document.querySelectorAll("[data-tyf]").forEach(b=>b.onclick=()=>{UI.trF[K]=b.dataset.tyf;render()});
+  document.querySelectorAll("[data-bgo]").forEach(r=>r.onclick=()=>{location.hash=K+"-g-"+r.dataset.bgo});
+  $("#bAdd").onclick=()=>{const g={id:"b"+Date.now(),no:D().goals.reduce((m,x)=>Math.max(m,x.no||0),0)+1,title:"",subtitle:"",owner:"",due:"",status:"Ongoing",progress:0,type:TY?(tyF()||TY[0]):"",note:"",tasks:[],isNew:true};
+    UI.trEdit={id:g.id,draft:g};location.hash=K+"-g-"+g.id};
 };
 
 /* ---- goal page: read-only until the Edit button is pressed ---- */
-VIEWS["bsc-goal"]=()=>{
-  const id=UI.view.slice(6),E=UI.bscEdit&&UI.bscEdit.id===id?UI.bscEdit:null,g=E?E.draft:bscGoal(id);
-  if(!g)return `<div class="card empty">${t("This goal was not found.")} <a href="#bsc">${t("Back to BSC")}</a></div>`;
+VIEWS[K+"-goal"]=()=>{
+  const id=UI.view.slice(K.length+3),E=UI.trEdit&&UI.trEdit.id===id?UI.trEdit:null,g=E?E.draft:bscGoal(id);
+  if(!g)return `<div class="card empty">${tt("This goal was not found.")} <a href="#${K}">${tt("Back to BSC")}</a></div>`;
   const cls=BSC_CLS[g.status]||"gray",i=(k,v,ex)=>`<input class="in" data-gf="${k}" value="${esc(v==null?"":v)}" ${ex||""}>`;
-  const stSel=(v,attr)=>`<select class="in" ${attr}>${BSC_ST.map(s=>`<option value="${s}" ${v===s?"selected":""}>${t(s)}</option>`).join("")}</select>`;
+  const stSel=(v,attr)=>`<select class="in" ${attr}>${BSC_ST.map(s=>`<option value="${s}" ${v===s?"selected":""}>${tt(s)}</option>`).join("")}</select>`;
   const nav=bscGoals(),ix=nav.findIndex(x=>x.id===id),prev=nav[ix-1],next=nav[ix+1];
   if(!E){
     const rows=g.tasks.map((k,j)=>`<tr><td class="num c" style="color:var(--mut)">${g.no}.${j+1}</td><td dir="auto" style="min-width:220px">${esc(k.title)}</td><td>${bscPill(k.status)}</td><td>${bscBar(k.progress,BSC_CLS[k.status])}</td><td class="ltr" style="white-space:nowrap">${esc(fmtD(k.due)||"—")}</td><td dir="auto">${esc(k.owner||"—")}</td><td dir="auto" style="color:#3E525C">${esc(k.note||"")}</td><td class="ltr" style="color:var(--mut);white-space:nowrap">${esc(fmtD(k.updated)||"—")}</td></tr>`).join("");
     return `<div class="card bsc-head ${cls}"><div class="bsc-hrow"><span class="bsc-no big ${cls} num">${bscNo(g.no)}</span><div style="min-width:0;flex:1"><h2 dir="auto">${esc(g.title)}</h2>${g.subtitle?`<p dir="auto">${esc(g.subtitle)}</p>`:""}</div>
-      <button class="btn pri" id="gEdit">${ic("edit",16)} ${t("Edit")}</button></div>
-      <div class="bsc-facts"><div><small>${t("Status")}</small>${bscPill(g.status)}</div><div style="min-width:200px;flex:1"><small>${t("Progress")}</small>${bscBar(g.progress,cls)}</div>
-       <div><small>${t("Tasks done")}</small><b class="num">${bscDone(g)} / ${g.tasks.length}</b></div><div><small>${t("Focal point")}</small><b dir="auto">${esc(g.owner||"—")}</b></div><div><small>${t("Due")}</small><b class="ltr">${esc(fmtD(g.due)||"—")}</b></div></div>
-      ${g.status==="Completed"&&g.progress!=null&&g.progress<100?`<div class="note warn" style="margin-top:12px">${t("Marked completed but progress is")} <b class="ltr">${g.progress}%</b>. ${t("Press Edit to correct it.")}</div>`:""}</div>
-     <div class="card" style="padding:0;margin-top:16px"><div class="toolbar" style="padding:12px 16px;border-bottom:1px solid var(--line)"><b style="font-size:15px">${t("Tasks")}</b><span class="sp"></span>
-      ${prev?`<a class="btn sm" href="#bsc-g-${prev.id}">‹ ${bscNo(prev.no)}</a>`:""}${next?`<a class="btn sm" href="#bsc-g-${next.id}">${bscNo(next.no)} ›</a>`:""}</div>
-     <div class="tablewrap" style="border-radius:0 0 14px 14px"><table class="t"><thead><tr><th>#</th><th>${t("Task")}</th><th>${t("Status")}</th><th style="width:150px">${t("Progress")}</th><th>${t("Due")}</th><th>${t("Owner")}</th><th>${t("Notes")}</th><th>${t("Last update")}</th></tr></thead>
-     <tbody>${rows||`<tr><td colspan="8" class="empty">${t("No tasks yet. Press Edit to add tasks.")}</td></tr>`}</tbody></table></div></div>`;
+      <button class="btn pri" id="gEdit">${ic("edit",16)} ${tt("Edit")}</button></div>
+      <div class="bsc-facts">${TY?`<div><small>${tt("Type")}</small>${tyPill(g)}</div>`:""}<div><small>${tt("Status")}</small>${bscPill(g.status)}</div><div style="min-width:200px;flex:1"><small>${tt("Progress")}</small>${bscBar(g.progress,cls)}</div>
+       <div><small>${tt("Tasks done")}</small><b class="num">${bscDone(g)} / ${g.tasks.length}</b></div><div><small>${tt("Focal point")}</small><b dir="auto">${esc(g.owner||"—")}</b></div><div><small>${tt("Due")}</small><b class="ltr">${esc(fmtD(g.due)||"—")}</b></div>${g.note?`<div style="flex-basis:100%"><small>${tt("Note")}</small><span dir="auto">${esc(g.note)}</span></div>`:""}</div>
+      ${g.status==="Completed"&&g.progress!=null&&g.progress<100?`<div class="note warn" style="margin-top:12px">${tt("Marked completed but progress is")} <b class="ltr">${g.progress}%</b>. ${tt("Press Edit to correct it.")}</div>`:""}</div>
+     <div class="card" style="padding:0;margin-top:16px"><div class="toolbar" style="padding:12px 16px;border-bottom:1px solid var(--line)"><b style="font-size:15px">${tt("Tasks")}</b><span class="sp"></span>
+      ${prev?`<a class="btn sm" href="#${K}-g-${prev.id}">‹ ${bscNo(prev.no)}</a>`:""}${next?`<a class="btn sm" href="#${K}-g-${next.id}">${bscNo(next.no)} ›</a>`:""}</div>
+     <div class="tablewrap" style="border-radius:0 0 14px 14px"><table class="t"><thead><tr><th>#</th><th>${tt("Task")}</th><th>${tt("Status")}</th><th style="width:150px">${tt("Progress")}</th><th>${tt("Due")}</th><th>${tt("Owner")}</th><th>${tt("Notes")}</th><th>${tt("Last update")}</th></tr></thead>
+     <tbody>${rows||`<tr><td colspan="8" class="empty">${tt("No tasks yet. Press Edit to add tasks.")}</td></tr>`}</tbody></table></div></div>`;
   }
   const trows=g.tasks.map((k,j)=>`<tr data-tid="${k.id}"><td class="num c" style="color:var(--mut)">${g.no}.${j+1}</td><td><textarea class="in" data-tf="title" rows="1" dir="auto">${esc(k.title)}</textarea></td><td>${stSel(k.status,'data-tf="status"')}</td>
     <td><input class="in num" type="number" min="0" max="100" data-tf="progress" value="${k.progress==null?"":k.progress}" placeholder="—" style="width:72px"></td><td><input class="in ltr" type="date" data-tf="due" value="${esc(k.due||"")}"></td>
     <td><input class="in" data-tf="owner" value="${esc(k.owner||"")}" dir="auto"></td><td><textarea class="in" data-tf="note" rows="1" dir="auto">${esc(k.note||"")}</textarea></td>
-    <td><div style="display:flex;gap:4px"><button class="btn sm ico" data-tup="${j}" title="${t("Move up")}" ${j?"":"disabled"}>↑</button><button class="btn sm danger ico" data-tdel="${j}" title="${t("Delete task")}">×</button></div></td></tr>`).join("");
-  return `<div class="card bsc-head editing"><div class="bsc-hrow"><span class="bsc-no big ${cls} num">${bscNo(g.no)}</span><b style="flex:1;font-size:16px">${g.isNew?t("New goal"):t("Editing goal")}</b>
-     <button class="btn" id="gCancel">${t("Cancel")}</button><button class="btn pri" id="gSave">${t("Save")}</button></div>
-    <div class="bsc-form"><div class="field"><label>${t("No.")}</label>${i("no",g.no,'type="number" min="1"')}</div><div class="field" style="grid-column:span 3"><label>${t("Goal title")}</label>${i("title",g.title,'dir="auto"')}</div>
-     <div class="field" style="grid-column:1/-1"><label>${t("Description")}</label>${i("subtitle",g.subtitle,'dir="auto"')}</div>
-     <div class="field"><label>${t("Status")}</label>${stSel(g.status,'data-gf="status"')}</div><div class="field"><label>${t("Progress (%)")}</label>${i("progress",g.progress==null?"":g.progress,'type="number" min="0" max="100" placeholder="—"')}</div>
-     <div class="field"><label>${t("Focal point")}</label>${i("owner",g.owner,'dir="auto"')}</div><div class="field"><label>${t("Due")}</label>${i("due",g.due,'type="date"')}</div></div>
-    <p class="bsc-help">${t("Leave progress empty to calculate it from the tasks' progress.")} <button class="lnk" id="gCalc">${t("Calculate from tasks now")}</button></p></div>
-   <div class="card" style="padding:0;margin-top:16px"><div class="toolbar" style="padding:12px 16px;border-bottom:1px solid var(--line)"><b style="font-size:15px">${t("Tasks")}</b><span class="sp"></span><button class="btn" id="tAdd">${ic("plus",15)} ${t("Add task")}</button></div>
-   <div class="tablewrap" style="border-radius:0"><table class="t bsc-et"><thead><tr><th>#</th><th style="min-width:220px">${t("Task")}</th><th>${t("Status")}</th><th>${t("Progress (%)")}</th><th>${t("Due")}</th><th>${t("Owner")}</th><th style="min-width:180px">${t("Notes")}</th><th></th></tr></thead>
-   <tbody>${trows||`<tr><td colspan="8" class="empty">${t("No tasks yet. Press Add task.")}</td></tr>`}</tbody></table></div>
-   <div class="toolbar" style="padding:12px 16px">${g.isNew?"":`<button class="btn danger" id="gDel">${t("Delete goal")}</button>`}<span class="sp"></span><button class="btn" id="gCancel2">${t("Cancel")}</button><button class="btn pri" id="gSave2">${t("Save")}</button></div></div>`;
+    <td><div style="display:flex;gap:4px"><button class="btn sm ico" data-tup="${j}" title="${tt("Move up")}" ${j?"":"disabled"}>↑</button><button class="btn sm danger ico" data-tdel="${j}" title="${tt("Delete task")}">×</button></div></td></tr>`).join("");
+  return `<div class="card bsc-head editing"><div class="bsc-hrow"><span class="bsc-no big ${cls} num">${bscNo(g.no)}</span><b style="flex:1;font-size:16px">${g.isNew?tt("New goal"):tt("Editing goal")}</b>
+     <button class="btn" id="gCancel">${tt("Cancel")}</button><button class="btn pri" id="gSave">${tt("Save")}</button></div>
+    <div class="bsc-form"><div class="field"><label>${tt("No.")}</label>${i("no",g.no,'type="number" min="1"')}</div><div class="field" style="grid-column:span 3"><label>${tt("Goal title")}</label>${i("title",g.title,'dir="auto"')}</div>
+     <div class="field" style="grid-column:1/-1"><label>${tt("Description")}</label>${i("subtitle",g.subtitle,'dir="auto"')}</div>
+     <div class="field"><label>${tt("Status")}</label>${stSel(g.status,'data-gf="status"')}</div><div class="field"><label>${tt("Progress (%)")}</label>${i("progress",g.progress==null?"":g.progress,'type="number" min="0" max="100" placeholder="—"')}</div>
+     <div class="field"><label>${tt("Focal point")}</label>${i("owner",g.owner,'dir="auto"')}</div><div class="field"><label>${tt("Due")}</label>${i("due",g.due,'type="date"')}</div>
+     ${TY?`<div class="field"><label>${tt("Type")}</label><select class="in" data-gf="type">${TY.map(x=>`<option value="${x}" ${g.type===x?"selected":""}>${tt(x)}</option>`).join("")}</select></div>`:""}<div class="field" style="grid-column:${TY?"span 3":"1/-1"}"><label>${tt("Note")}</label>${i("note",g.note,'dir="auto"')}</div></div>
+    <p class="bsc-help">${tt("Leave progress empty to calculate it from the tasks' progress.")} <button class="lnk" id="gCalc">${tt("Calculate from tasks now")}</button></p></div>
+   <div class="card" style="padding:0;margin-top:16px"><div class="toolbar" style="padding:12px 16px;border-bottom:1px solid var(--line)"><b style="font-size:15px">${tt("Tasks")}</b><span class="sp"></span><button class="btn" id="tAdd">${ic("plus",15)} ${tt("Add task")}</button></div>
+   <div class="tablewrap" style="border-radius:0"><table class="t bsc-et"><thead><tr><th>#</th><th style="min-width:220px">${tt("Task")}</th><th>${tt("Status")}</th><th>${tt("Progress (%)")}</th><th>${tt("Due")}</th><th>${tt("Owner")}</th><th style="min-width:180px">${tt("Notes")}</th><th></th></tr></thead>
+   <tbody>${trows||`<tr><td colspan="8" class="empty">${tt("No tasks yet. Press Add task.")}</td></tr>`}</tbody></table></div>
+   <div class="toolbar" style="padding:12px 16px">${g.isNew?"":`<button class="btn danger" id="gDel">${tt("Delete goal")}</button>`}<span class="sp"></span><button class="btn" id="gCancel2">${tt("Cancel")}</button><button class="btn pri" id="gSave2">${tt("Save")}</button></div></div>`;
 };
-function bscCollect(){const E=UI.bscEdit;if(!E)return;const g=E.draft;
+function bscCollect(){const E=UI.trEdit;if(!E)return;const g=E.draft;
   document.querySelectorAll("[data-gf]").forEach(el=>{const k=el.dataset.gf;let v=el.value;if(k==="no")v=+v||g.no;else if(k==="progress")v=bscPct(v);else v=String(v).trim();g[k]=v});
   document.querySelectorAll("tr[data-tid]").forEach(r=>{const k=g.tasks.find(x=>x.id===r.dataset.tid);if(!k)return;const o=JSON.stringify(k);
     r.querySelectorAll("[data-tf]").forEach(el=>{const f=el.dataset.tf;k[f]=f==="progress"?bscPct(el.value):String(el.value).trim()});
     if(JSON.stringify(k)!==o)k.dirty=true})}
-BIND["bsc-goal"]=()=>{
-  const id=UI.view.slice(6);const ed=$("#gEdit");
-  if(ed){ed.onclick=()=>{UI.bscEdit={id,draft:clone(bscGoal(id))};render()};return}
-  if(!UI.bscEdit)return;const g=UI.bscEdit.draft;
-  const cancel=()=>{const isNew=g.isNew;UI.bscEdit=null;if(isNew)location.hash="bsc";else render()};
+BIND[K+"-goal"]=()=>{
+  const id=UI.view.slice(K.length+3);const ed=$("#gEdit");
+  if(ed){ed.onclick=()=>{UI.trEdit={id,draft:clone(bscGoal(id))};render()};return}
+  if(!UI.trEdit)return;const g=UI.trEdit.draft;
+  const cancel=()=>{const isNew=g.isNew;UI.trEdit=null;if(isNew)location.hash=K;else render()};
   $("#gCancel").onclick=cancel;$("#gCancel2").onclick=cancel;
-  const save=()=>{bscCollect();if(!g.title){toast(t("Enter a goal title."));return}
+  const save=()=>{bscCollect();if(!g.title){toast(tt("Enter a goal title."));return}
     g.tasks=g.tasks.filter(k=>k.title);g.tasks.forEach(k=>{if(k.dirty){k.updated=today();delete k.dirty}});
     if(g.progress==null){const a=bscAvg(g.tasks);g.progress=a==null?null:Math.round(a)}
     const isNew=g.isNew;delete g.isNew;g.updated=today();
-    if(isNew)S.bsc.goals.push(g);else S.bsc.goals[S.bsc.goals.findIndex(x=>x.id===g.id)]=g;
-    log(`${isNew?t("BSC goal added"):t("BSC goal edited")}: ${bscNo(g.no)} ${g.title}`,"ok");UI.bscEdit=null;persist();render()};
+    if(isNew)D().goals.push(g);else D().goals[D().goals.findIndex(x=>x.id===g.id)]=g;
+    log(`${isNew?tt("BSC goal added"):tt("BSC goal edited")}: ${bscNo(g.no)} ${g.title}`,"ok");UI.trEdit=null;persist();render()};
   $("#gSave").onclick=save;$("#gSave2").onclick=save;
   $("#tAdd").onclick=()=>{bscCollect();g.tasks.push({id:"t"+Date.now(),title:"",status:"Not started",progress:0,due:"",owner:"",note:"",updated:"",dirty:true});render();const ts=document.querySelectorAll('[data-tf="title"]');if(ts.length)ts[ts.length-1].focus()};
   document.querySelectorAll("[data-tdel]").forEach(b=>b.onclick=()=>{bscCollect();g.tasks.splice(+b.dataset.tdel,1);render()});
   document.querySelectorAll("[data-tup]").forEach(b=>b.onclick=()=>{bscCollect();const j=+b.dataset.tup;if(j>0){const x=g.tasks[j];g.tasks[j]=g.tasks[j-1];g.tasks[j-1]=x}render()});
-  $("#gCalc").onclick=()=>{bscCollect();const a=bscAvg(g.tasks);if(a==null){toast(t("The tasks have no progress values yet."));return}g.progress=Math.round(a);render()};
+  $("#gCalc").onclick=()=>{bscCollect();const a=bscAvg(g.tasks);if(a==null){toast(tt("The tasks have no progress values yet."));return}g.progress=Math.round(a);render()};
   document.querySelectorAll(".bsc-et textarea").forEach(a=>{const fit=()=>{a.style.height="auto";a.style.height=a.scrollHeight+2+"px"};fit();a.oninput=fit});
-  const del=$("#gDel");if(del)del.onclick=()=>confirmBox(t("Delete this BSC goal and all its tasks?"),()=>{S.bsc.goals=S.bsc.goals.filter(x=>x.id!==g.id);log(`${t("BSC goal deleted")}: ${bscNo(g.no)} ${g.title}`,"warn");UI.bscEdit=null;persist();location.hash="bsc"});
+  const del=$("#gDel");if(del)del.onclick=()=>confirmBox(tt("Delete this BSC goal and all its tasks?"),()=>{D().goals=D().goals.filter(x=>x.id!==g.id);log(`${tt("BSC goal deleted")}: ${bscNo(g.no)} ${g.title}`,"warn");UI.trEdit=null;persist();location.hash=K});
 };
 
 /* ---- BSC reports: summary and goal details, shown in the app and exported to PDF / Excel ---- */
 const BSC_REP=[["summary","BSC summary (all goals)"],["detail","Goals and tasks (detailed)"],["open","Open tasks (not completed)"]];
-function bscRepGoals(){const R=UI.bscRep;return bscGoals().filter(g=>(!R.goal||g.id===R.goal)&&(!R.status||g.status===R.status))}
+function bscRepGoals(){const R=UI.trRep[K];return bscGoals().filter(g=>(!R.goal||g.id===R.goal)&&(!R.status||g.status===R.status)&&(!R.ty||g.type===R.ty))}
 const bscDate=()=>new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});
-function bscPaper(){const R=UI.bscRep,G=bscRepGoals(),avg=bscAvg(G),cnt=s=>G.filter(g=>g.status===s).length,tt=G.reduce((a,g)=>a+g.tasks.length,0),td=G.reduce((a,g)=>a+bscDone(g),0);
-  const head=`<div class="t1">Balanced Scorecard (BSC) – ${esc(t(BSC_REP.find(x=>x[0]===R.type)[1]))}<br><span style="font-weight:400">${esc(C().division||"Planning & Asset Management")} · ${bscDate()}</span></div>`;
-  const kp=`<table class="wt bsc-kp"><tr><th>Goals</th><th>Ongoing</th><th>Completed</th><th>On hold</th><th>Not started</th><th>Average progress</th><th>Tasks</th><th>Tasks completed</th></tr>
-   <tr>${[G.length,cnt("Ongoing"),cnt("Completed"),cnt("On hold"),cnt("Not started"),avg==null?"–":Math.round(avg)+"%",tt,td+(tt?` (${Math.round(td/tt*100)}%)`:"")].map(v=>`<td class="c"><b>${v}</b></td>`).join("")}</tr></table>`;
+function bscPaper(){const R=UI.trRep[K],G=bscRepGoals(),avg=bscAvg(G),cnt=s=>G.filter(g=>g.status===s).length,nT=G.reduce((a,g)=>a+g.tasks.length,0),td=G.reduce((a,g)=>a+bscDone(g),0);
+  const head=`<div class="t1">${esc(cfg.full)} – ${esc(tt(BSC_REP.find(x=>x[0]===R.type)[1]))}<br><span style="font-weight:400">${esc(C().division||"Planning & Asset Management")} · ${bscDate()}</span></div>`;
+  const kp=`<table class="wt bsc-kp"><tr><th>${MANY}</th>${TY?TY.map(x=>`<th>${x}s</th>`).join(""):""}<th>Ongoing</th><th>Completed</th><th>On hold</th><th>Not started</th><th>Average progress</th><th>Tasks</th><th>Tasks completed</th></tr>
+   <tr>${[G.length].concat(TY?TY.map(x=>G.filter(g=>g.type===x).length):[]).concat([cnt("Ongoing"),cnt("Completed"),cnt("On hold"),cnt("Not started"),avg==null?"–":Math.round(avg)+"%",nT,td+(nT?` (${Math.round(td/nT*100)}%)`:"")]).map(v=>`<td class="c"><b>${v}</b></td>`).join("")}</tr></table>`;
   const stc=s=>s==="Completed"?"background:#D9F2DE;color:#1E6B2F":s==="On hold"?"background:#FDEFDF;color:#7A4A0F":s==="Ongoing"?"background:#E6EFFB;color:#1E4F96":"";
-  if(R.type==="summary")return `<div class="paper">${head}${kp}<table class="wt"><tr><th style="width:5%">No.</th><th>Goal</th><th>Description</th><th style="width:11%">Focal point</th><th style="width:10%">Status</th><th style="width:9%">Progress</th><th style="width:8%">Tasks done</th><th style="width:10%">Last update</th></tr>
-   ${G.map(g=>`<tr><td class="c">${bscNo(g.no)}</td><td><b>${esc(g.title)}</b></td><td>${esc(g.subtitle||"")}</td><td>${esc(g.owner||"")}</td><td class="c" style="${stc(g.status)}">${esc(g.status)}</td><td class="c">${bscP(g.progress)}</td><td class="c">${bscDone(g)} / ${g.tasks.length}</td><td class="c">${esc(fmtD(bscLast(g)))}</td></tr>`).join("")||`<tr><td colspan="8" class="c">No goals match.</td></tr>`}</table></div>`;
+  if(R.type==="summary")return `<div class="paper">${head}${kp}<table class="wt"><tr><th style="width:5%">No.</th><th>${ONE}</th>${TY?`<th style="width:8%">Type</th>`:""}<th>Description</th><th style="width:11%">Focal point</th><th style="width:10%">Status</th><th style="width:9%">Progress</th><th style="width:8%">Tasks done</th><th style="width:10%">Last update</th></tr>
+   ${G.map(g=>`<tr><td class="c">${bscNo(g.no)}</td><td><b>${esc(g.title)}</b>${g.note?`<br><span style="color:#56627A">${esc(g.note)}</span>`:""}</td>${TY?`<td class="c">${esc(g.type||"")}</td>`:""}<td>${esc(g.subtitle||"")}</td><td>${esc(g.owner||"")}</td><td class="c" style="${stc(g.status)}">${esc(g.status)}</td><td class="c">${bscP(g.progress)}</td><td class="c">${bscDone(g)} / ${g.tasks.length}</td><td class="c">${esc(fmtD(bscLast(g)))}</td></tr>`).join("")||`<tr><td colspan="${TY?9:8}" class="c">No ${MANY.toLowerCase()} match.</td></tr>`}</table></div>`;
   const open=R.type==="open";let body="";
   G.forEach(g=>{const T=g.tasks.map((k,j)=>({k,n:`${g.no}.${j+1}`})).filter(x=>!open||x.k.status!=="Completed");if(open&&!T.length)return;
     const span=Math.max(1,T.length);
-    body+=(T.length?T:[null]).map((x,j)=>`<tr>${j===0?`<td class="c g" rowspan="${span}">${bscNo(g.no)}</td><td class="g" rowspan="${span}"><b>${esc(g.title)}</b><br><span style="color:#56627A">${esc(g.subtitle||"")}</span><br><span style="${stc(g.status)};padding:0 4px">${esc(g.status)}</span> · ${bscP(g.progress)}</td>`:""}
+    body+=(T.length?T:[null]).map((x,j)=>`<tr>${j===0?`<td class="c g" rowspan="${span}">${bscNo(g.no)}</td><td class="g" rowspan="${span}"><b>${esc(g.title)}</b>${TY&&g.type?` <span style="color:#56627A">(${esc(g.type)})</span>`:""}<br><span style="color:#56627A">${esc(g.subtitle||"")}</span><br><span style="${stc(g.status)};padding:0 4px">${esc(g.status)}</span> · ${bscP(g.progress)}</td>`:""}
       ${x?`<td class="c">${x.n}</td><td>${esc(x.k.title)}</td><td class="c" style="${stc(x.k.status)}">${esc(x.k.status)}</td><td class="c">${bscP(x.k.progress)}</td><td class="c">${esc(fmtD(x.k.due))}</td><td>${esc(x.k.owner||"")}</td><td>${esc(x.k.note||"")}</td>`:`<td colspan="7" class="c" style="color:#56627A">No tasks</td>`}</tr>`).join("")});
-  return `<div class="paper">${head}${kp}<table class="wt"><tr><th style="width:5%">No.</th><th style="width:20%">Goal</th><th style="width:5%">#</th><th>Task</th><th style="width:9%">Status</th><th style="width:7%">Progress</th><th style="width:9%">Due</th><th style="width:10%">Owner</th><th style="width:16%">Notes</th></tr>${body||`<tr><td colspan="9" class="c">${open?"No open tasks.":"No goals match."}</td></tr>`}</table></div>`}
-VIEWS["bsc-reports"]=()=>{const R=UI.bscRep;
-  const opts=`<div class="card"><div class="field"><label>${t("Report")}</label>${BSC_REP.map(x=>`<button class="radio ${R.type===x[0]?"on":""}" data-brt="${x[0]}"><i></i>${t(x[1])}</button>`).join("")}</div>
-   <div class="field" style="margin-top:12px"><label for="brG">${t("Goal")}</label><select class="in" id="brG"><option value="">${t("All goals")}</option>${bscGoals().map(g=>`<option value="${g.id}" ${R.goal===g.id?"selected":""}>${bscNo(g.no)} · ${esc(g.title)}</option>`).join("")}</select></div>
-   <div class="field" style="margin-top:12px"><label for="brS">${t("Goal status")}</label><select class="in" id="brS"><option value="">${t("All statuses")}</option>${BSC_ST.map(s=>`<option value="${s}" ${R.status===s?"selected":""}>${t(s)}</option>`).join("")}</select></div>
-   <div style="display:grid;gap:8px;margin-top:16px"><button class="btn pri" id="brX" style="justify-content:center">${t("Export Excel (.xlsx)")}</button><button class="btn" id="brP" style="justify-content:center">${t("Print / Save as PDF")}</button></div>
-   <p style="font-size:12px;color:var(--mut);margin:10px 0 0">${t("The Excel file has a Summary sheet and a Tasks sheet with every task of the selected goals.")}</p></div>`;
+  return `<div class="paper">${head}${kp}<table class="wt"><tr><th style="width:5%">No.</th><th style="width:20%">${ONE}</th><th style="width:5%">#</th><th>Task</th><th style="width:9%">Status</th><th style="width:7%">Progress</th><th style="width:9%">Due</th><th style="width:10%">Owner</th><th style="width:16%">Notes</th></tr>${body||`<tr><td colspan="9" class="c">${open?"No open tasks.":"No "+MANY.toLowerCase()+" match."}</td></tr>`}</table></div>`}
+VIEWS[K+"-reports"]=()=>{const R=UI.trRep[K];
+  const opts=`<div class="card"><div class="field"><label>${tt("Report")}</label>${BSC_REP.map(x=>`<button class="radio ${R.type===x[0]?"on":""}" data-brt="${x[0]}"><i></i>${tt(x[1])}</button>`).join("")}</div>
+   <div class="field" style="margin-top:12px"><label for="brG">${tt("Goal")}</label><select class="in" id="brG"><option value="">${tt("All goals")}</option>${bscGoals().map(g=>`<option value="${g.id}" ${R.goal===g.id?"selected":""}>${bscNo(g.no)} · ${esc(g.title)}</option>`).join("")}</select></div>
+   ${TY?`<div class="field" style="margin-top:12px"><label for="brT">${tt("Type")}</label><select class="in" id="brT"><option value="">${tt("All")}</option>${TY.map(x=>`<option value="${x}" ${R.ty===x?"selected":""}>${tt(x)}</option>`).join("")}</select></div>`:""}<div class="field" style="margin-top:12px"><label for="brS">${tt("Goal status")}</label><select class="in" id="brS"><option value="">${tt("All statuses")}</option>${BSC_ST.map(s=>`<option value="${s}" ${R.status===s?"selected":""}>${tt(s)}</option>`).join("")}</select></div>
+   <div style="display:grid;gap:8px;margin-top:16px"><button class="btn pri" id="brX" style="justify-content:center">${tt("Export Excel (.xlsx)")}</button><button class="btn" id="brP" style="justify-content:center">${tt("Print / Save as PDF")}</button></div>
+   <p style="font-size:12px;color:var(--mut);margin:10px 0 0">${tt("The Excel file has a Summary sheet and a Tasks sheet with every task of the selected goals.")}</p></div>`;
   return `<div class="rep">${opts}<div class="paper-wrap">${bscPaper()}</div></div>`};
-BIND["bsc-reports"]=()=>{
-  document.querySelectorAll("[data-brt]").forEach(b=>b.onclick=()=>{UI.bscRep.type=b.dataset.brt;render()});
-  $("#brG").onchange=e=>{UI.bscRep.goal=e.target.value;render()};$("#brS").onchange=e=>{UI.bscRep.status=e.target.value;render()};
-  $("#brP").onclick=()=>{const old=document.title;document.title=`BSC report ${today()}`;window.print();setTimeout(()=>document.title=old,500)};
+BIND[K+"-reports"]=()=>{
+  document.querySelectorAll("[data-brt]").forEach(b=>b.onclick=()=>{UI.trRep[K].type=b.dataset.brt;render()});
+  $("#brG").onchange=e=>{UI.trRep[K].goal=e.target.value;render()};$("#brS").onchange=e=>{UI.trRep[K].status=e.target.value;render()};const bt=$("#brT");if(bt)bt.onchange=e=>{UI.trRep[K].ty=e.target.value;render()};
+  $("#brP").onclick=()=>{const old=document.title;document.title=`${cfg.label} report ${today()}`;window.print();setTimeout(()=>document.title=old,500)};
   $("#brX").onclick=()=>exportBscXlsx();
 };
 function exportBscXlsx(){
-  const G=bscRepGoals(),R=UI.bscRep,title="Balanced Scorecard (BSC) – "+BSC_REP.find(x=>x[0]===R.type)[1],dt="Date: "+bscDate();
-  const sum=[[title],[dt],[],["No.","Goal","Description","Focal point","Due","Status","Progress (%)","Tasks","Tasks completed","Last update"]]
-    .concat(G.map(g=>[g.no,g.title,g.subtitle||"",g.owner||"",g.due||"",g.status,g.progress==null?"":g.progress,g.tasks.length,bscDone(g),bscLast(g)]));
-  const avg=bscAvg(G);sum.push([],["","Total goals",G.length],["","Average progress (%)",avg==null?"":Math.round(avg*10)/10]);
-  BSC_ST.forEach(s=>sum.push(["",s,G.filter(g=>g.status===s).length]));
-  const tk=[[title],[dt],[],["Goal No.","Goal","Task No.","Task","Status","Progress (%)","Due","Owner","Notes","Updated"]];
+  const G=bscRepGoals(),R=UI.trRep[K],title=cfg.full+" – "+((r=>W[r]||r)(BSC_REP.find(x=>x[0]===R.type)[1])),dt="Date: "+bscDate();
+  const sum=[[title],[dt],[],["No.",ONE].concat(TY?["Type"]:[]).concat(["Description","Focal point","Due","Status","Progress (%)","Tasks","Tasks completed","Last update","Note"])]
+    .concat(G.map(g=>[g.no,g.title].concat(TY?[g.type||""]:[]).concat([g.subtitle||"",g.owner||"",g.due||"",g.status,g.progress==null?"":g.progress,g.tasks.length,bscDone(g),bscLast(g),g.note||""])));
+  const avg=bscAvg(G);sum.push([],["","Total "+MANY.toLowerCase(),G.length],["","Average progress (%)",avg==null?"":Math.round(avg*10)/10]);
+  if(TY)TY.forEach(x=>sum.push(["",x+"s",G.filter(g=>g.type===x).length]));BSC_ST.forEach(s=>sum.push(["",s,G.filter(g=>g.status===s).length]));
+  const tk=[[title],[dt],[],[ONE+" No.",ONE,"Task No.","Task","Status","Progress (%)","Due","Owner","Notes","Updated"]];
   G.forEach(g=>g.tasks.forEach((k,j)=>{if(R.type==="open"&&k.status==="Completed")return;tk.push([g.no,g.title,`${g.no}.${j+1}`,k.title,k.status,k.progress==null?"":k.progress,k.due||"",k.owner||"",k.note||"",k.updated||""])}));
   const wb=XLSX.utils.book_new();
   const w1=XLSX.utils.aoa_to_sheet(sum);w1["!cols"]=[{wch:6},{wch:34},{wch:34},{wch:16},{wch:12},{wch:12},{wch:12},{wch:8},{wch:15},{wch:12}];w1["!merges"]=[{s:{r:0,c:0},e:{r:0,c:9}}];w1["!autofilter"]={ref:`A4:J${4+G.length}`};
   const w2=XLSX.utils.aoa_to_sheet(tk);w2["!cols"]=[{wch:8},{wch:30},{wch:8},{wch:44},{wch:12},{wch:12},{wch:12},{wch:16},{wch:36},{wch:12}];w2["!merges"]=[{s:{r:0,c:0},e:{r:0,c:9}}];w2["!autofilter"]={ref:`A4:J${Math.max(4,tk.length)}`};
   XLSX.utils.book_append_sheet(wb,w1,"Summary");XLSX.utils.book_append_sheet(wb,w2,R.type==="open"?"Open tasks":"Tasks");
-  download(new Blob([XLSX.write(wb,{bookType:"xlsx",type:"array"})],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),`BSC report ${today()}.xlsx`);
+  download(new Blob([XLSX.write(wb,{bookType:"xlsx",type:"array"})],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),`${cfg.label} report ${today()}.xlsx`);
 }
+TR[K]={migrate:bscMigrate,kids:bscKids,meta:bscMeta,goal:bscGoal,cfg};
+}
+
+Tracker({key:"bsc",label:"BSC",full:"Balanced Scorecard (BSC)",seed:window.SEED_BSC});
+Tracker({key:"kpi",label:"KPIs",full:"KPIs & Initiatives",seed:window.SEED_KPI,types:["KPI","Initiative"],one:"Item",many:"Items",words:{
+ "Goal":"Item","Goals":"Items","goals":"items","BSC goals":"KPIs & Initiatives","No BSC goals yet. Add the first one.":"No items yet. Add the first one.","Add goal":"Add item","Goal title":"Item title",
+ "Delete goal":"Delete item","New goal":"New item","Editing goal":"Editing item","This goal was not found.":"This item was not found.","Back to BSC":"Back to KPIs",
+ "Open a goal to see its tasks and edit it.":"Open an item to see its tasks and edit it.","of goals with a progress value":"of items with a progress value",
+ "BSC goal added":"KPI item added","BSC goal edited":"KPI item edited","BSC goal deleted":"KPI item deleted","Delete this BSC goal and all its tasks?":"Delete this item and all its tasks?",
+ "Enter a goal title.":"Enter an item title.","BSC summary (all goals)":"KPIs summary (all items)","Goals and tasks (detailed)":"Items and tasks (detailed)","All goals":"All items","Goal status":"Item status",
+ "The Excel file has a Summary sheet and a Tasks sheet with every task of the selected goals.":"The Excel file has a Summary sheet and a Tasks sheet with every task of the selected items."}});
 
 /* ================= reports ================= */
 // Reports hub: pick 12-Week Plan or PAM Documents, then a report inside it
@@ -4797,7 +4867,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
 
 /* ================= boot ================= */
 const ALIAS={import:"plan-import",reports:"reports-plan"};
-function route(){UI.sheet=null;let h=(location.hash||"#dashboard").slice(1);h=ALIAS[h]||h;UI.view=VIEWS[vk(h)]?h:"dashboard";if(!/^bsc-g-/.test(UI.view)||(UI.bscEdit&&"bsc-g-"+UI.bscEdit.id!==UI.view))UI.bscEdit=null;UI.menu=false;render();window.scrollTo(0,0)}
+function route(){UI.sheet=null;let h=(location.hash||"#dashboard").slice(1);h=ALIAS[h]||h;UI.view=VIEWS[vk(h)]?h:"dashboard";if(UI.trEdit&&!UI.view.endsWith("-g-"+UI.trEdit.id))UI.trEdit=null;UI.menu=false;render();window.scrollTo(0,0)}
 function fbMsg(e){const c=(e&&e.code)||"";const M={"auth/invalid-credential":"Wrong email or password.","auth/wrong-password":"Wrong email or password.","auth/user-not-found":"No account with this email. Ask the admin to add you.","auth/invalid-email":"Enter a valid email address.","auth/email-already-in-use":"An account with this email already exists. Sign in instead.","auth/weak-password":"Use at least 6 characters for the password.","auth/operation-not-allowed":"Sign-up is turned off in Firebase. Turn on Email/Password in Authentication > Sign-in method.","auth/too-many-requests":"Too many attempts. Try again in a few minutes.","auth/network-request-failed":"No connection. Check your internet and try again.","auth/unauthorized-domain":"This website address is not allowed yet. Add it in Firebase: Authentication > Settings > Authorized domains.","permission-denied":"The database refused access. Publish firestore.rules in Firebase: Firestore > Rules.","failed-precondition":"The Firestore database is not created yet. Create it in Firebase: Firestore Database > Create database.","not-found":"The Firestore database is not created yet. Create it in Firebase: Firestore Database > Create database.","unavailable":"Could not reach the database. Check your connection and that Firestore is created."};return M[c]?t(M[c]):((e&&e.message)||String(e))}
 let ACCESS={role:"admin"};
 function renderWaiting(st){const rej=st==="rejected";
