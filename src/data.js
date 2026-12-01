@@ -3014,3 +3014,14 @@ window.SEED = {
 ],
 "log": []
 };
+
+/* BSC tasks seed (from the BSC task cards, 1 Dec 2026). Progress null = not measured yet. */
+window.SEED_BSC = [
+{"id":"b1","no":1,"title":"Internal Audit Findings","subtitle":"Monitor closure of 7 findings","status":"Ongoing","progress":57,"updates":[{"id":"u1a","text":"4 closed"},{"id":"u1b","text":"2 overdue"},{"id":"u1c","text":"1 Not due"}]},
+{"id":"b2","no":2,"title":"Monthly Water Production","subtitle":"Consolidate monthly data","status":"Ongoing","progress":66,"updates":[{"id":"u2a","text":"June submitted"},{"id":"u2b","text":"July submitted"},{"id":"u2c","text":"August Submitted (two new columns were added)"}]},
+{"id":"b3","no":3,"title":"APSR Q2 Data Return","subtitle":"Submit regulatory data","status":"Completed","progress":50,"updates":[{"id":"u3a","text":"Submitted on time"}]},
+{"id":"b4","no":4,"title":"Muscat Verification Project","subtitle":"4 Findings on GIS & 3 AR","status":"Completed","progress":100,"updates":[{"id":"u4a","text":"all responses were submitted"},{"id":"u4b","text":"waiting for IA GM to send the final Report"}]},
+{"id":"b5","no":5,"title":"Balanced Scorecard & KPIs","subtitle":"Monitor 14 KPIs","status":"Ongoing","progress":null,"updates":[{"id":"u5a","text":"as per the last update (Sep 2026)"},{"id":"u5b","text":"4 high risks"},{"id":"u5c","text":"5 on track"},{"id":"u5d","text":"4 completed"}]},
+{"id":"b6","no":6,"title":"Water Quality Plan","subtitle":"10 action items","status":"Ongoing","progress":50,"updates":[{"id":"u6a","text":"5 completed"},{"id":"u6b","text":"1 due"},{"id":"u6c","text":"4 not due"}]},
+{"id":"b7","no":7,"title":"Quarterly Management Report","subtitle":"Executive review","status":"Completed","progress":50,"updates":[{"id":"u7a","text":"Q2 submitted"}]}
+];
