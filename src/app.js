@@ -83,12 +83,12 @@ const Store={
   // Access: admin (admins/{uid}), approved member (users/{uid}.status), or waiting for approval.
   ADMIN_CUTOFF:"2026-11-30T01:30:00Z", // accounts created before sign-up existed may claim the first admin seat
   async access(){
-    if(this.mode!=="firebase")return {role:"admin"};
+    if(this.mode!=="firebase"){let a=null;try{a=JSON.parse(localStorage.getItem("bpp.access")||"null")}catch(e){}return a||{role:"admin"}} // preview: bpp.access lets you try a role
     const u=this.auth.currentUser,uid=u.uid,db=this.db;
     try{const a=await db.collection("admins").doc(uid).get();if(a.exists)return {role:"admin"}}
     catch(e){if(e&&e.code==="permission-denied")return {role:"admin",legacy:true};throw e}
     const ud=await db.collection("users").doc(uid).get().catch(()=>null);
-    if(ud&&ud.exists){const d=ud.data();return d.status==="approved"?{role:d.role||"member"}:{role:"none",status:d.status||"pending"}}
+    if(ud&&ud.exists){const d=ud.data();return d.status==="approved"?{role:d.role==="exec"?"exec":"member",perms:d.perms||{}}:{role:"none",status:d.status||"pending"}}
     const created=u.metadata&&u.metadata.creationTime?new Date(u.metadata.creationTime):new Date();
     if(created<new Date(this.ADMIN_CUTOFF)){try{const b=db.batch();b.set(db.collection("admins").doc(uid),{email:u.email,since:new Date().toISOString()});b.set(db.collection("meta").doc("setup"),{admin:uid,at:new Date().toISOString()});await b.commit();return {role:"admin"}}catch(e){}}
     await db.collection("users").doc(uid).set({email:u.email,name:u.displayName||"",status:"pending",role:"member",created:new Date().toISOString()}).catch(()=>{});
@@ -96,20 +96,40 @@ const Store={
   },
   async listUsers(){if(this.mode!=="firebase")return [];const q=await this.db.collection("users").get();return q.docs.map(d=>Object.assign({uid:d.id},d.data()))},
   async setUser(uid,patch){await this.db.collection("users").doc(uid).update(patch)},
+  // Admin adds an employee: creates the login on a second Firebase app (the admin stays signed in),
+  // saves their access, and emails them a link to set their own password.
+  async addUser(name,email,role,perms){
+    let app2=firebase.apps.find(a=>a.name==="adder");const fresh=!app2;if(fresh)app2=firebase.initializeApp(window.FIREBASE_CONFIG,"adder");const a2=app2.auth();if(fresh&&window.BPP_EMULATOR)a2.useEmulator("http://127.0.0.1:9099");
+    const pw=Array.from(crypto.getRandomValues(new Uint8Array(18)),b=>b.toString(36)).join("").slice(0,24)+"A9!";
+    const cr=await a2.createUserWithEmailAndPassword(email,pw);try{await cr.user.updateProfile({displayName:name})}catch(e){}
+    const doc={email,name,status:"approved",role,perms,created:new Date().toISOString(),by:this.user.email,at:new Date().toISOString()};
+    await this.db.collection("users").doc(cr.user.uid).set(doc);
+    try{await a2.sendPasswordResetEmail(email)}catch(e){}
+    await a2.signOut().catch(()=>{});return Object.assign({uid:cr.user.uid},doc)},
   async resetPassword(email){if(this.mode==="firebase") await this.auth.sendPasswordResetEmail(email); else throw new Error(t("Password reset works once Firebase is connected."))},
   async signOut(){if(this.mode==="firebase") await this.auth.signOut(); try{sessionStorage.removeItem("bpp.user")}catch(e){} this.user=null},
+  // Data lives in one document per section (bpp/plan, bpp/docs, bpp/bsc, bpp/kpi) plus bpp/log,
+  // so Firestore rules can give each person only the sections they are allowed to see or edit.
+  _last:{},
+  secData(st,k){return k==="plan"?{cycles:st.cycles}:k==="docs"?{docs:st.docs}:k==="log"?{log:st.log}:{[k]:st[k]}},
   async load(){
     if(this.mode==="firebase"){
-      const ref=this.db.collection("bpp").doc("main");const snap=await ref.get();
-      if(snap.exists){const d=snap.data();return JSON.parse(d.json)}
-      const s=clone(window.SEED);await ref.set({json:JSON.stringify(s),updated:new Date().toISOString()});return s;
+      const col=this.db.collection("bpp"),out={version:2},keys=SECS.filter(k=>canView(k)).concat("log");this._last={};
+      const snaps=await Promise.all(keys.map(k=>col.doc(k).get()));
+      if(isAdmin()&&!snaps[0].exists){ // first run after the split: copy the old single document into section documents
+        const m=await col.doc("main").get();const st=migrate(m.exists?JSON.parse(m.data().json):clone(window.SEED));
+        const b=this.db.batch();keys.forEach(k=>{const j=JSON.stringify(this.secData(st,k));this._last[k]=j;b.set(col.doc(k),{json:j,updated:new Date().toISOString(),by:this.user.email})});await b.commit();return st}
+      snaps.forEach((sn,i)=>{if(sn.exists){this._last[keys[i]]=sn.data().json;Object.assign(out,JSON.parse(sn.data().json))}});
+      return out;
     }
     try{const raw=localStorage.getItem("bpp.data");if(raw)return JSON.parse(raw)}catch(e){}
     return clone(window.SEED);
   },
   async save(state){
     state.updated=new Date().toISOString();
-    if(this.mode==="firebase"){await this.db.collection("bpp").doc("main").set({json:JSON.stringify(state),updated:state.updated,by:this.user&&this.user.email||""});return}
+    if(this.mode==="firebase"){const col=this.db.collection("bpp"),b=this.db.batch();let n=0;
+      SECS.filter(k=>canEdit(k)).concat("log").forEach(k=>{const j=JSON.stringify(this.secData(state,k));if(j!==this._last[k]){b.set(col.doc(k),{json:j,updated:state.updated,by:this.user&&this.user.email||""});n++}});
+      if(n){await b.commit();SECS.concat("log").forEach(k=>{if(k==="log"||canEdit(k))this._last[k]=JSON.stringify(this.secData(state,k))})}return}
     try{localStorage.setItem("bpp.data",JSON.stringify(state))}catch(e){}
   }
 };
@@ -173,10 +193,12 @@ const kidsOf=x=>typeof x.kids==="function"?x.kids():x.kids;
 const trOf=v=>TR[(v.match(/^(bsc|kpi)/)||[])[1]];
 const vk=v=>{const m=v.match(/^(bsc|kpi)-g-/);return m?m[1]+"-goal":v};
 const groupOf=v=>{for(const x of NAV){if(x&&x.kids&&kidsOf(x).some(k=>k[0]===v))return x.g}return null};
-function navHtml(v){return NAV.map(x=>{if(!x)return "<hr>";if(!x.kids)return `<a class="nav ${x.k===v?"on":""}" href="#${x.k}">${ic(x.i,19)}${t(x.l)}</a>`;
+function navHtml(v){const A=alerts(),cnt=k=>A.filter(a=>a.sec===k&&a.sev!=="info").length;
+  return NAV.map(x=>{if(!x)return "<hr>";if(!x.kids){if(!canSee(x.k))return "";return `<a class="nav ${x.k===v?"on":""}" href="#${x.k}">${ic(x.i,19)}${t(x.l)}</a>`}
+  const kids=kidsOf(x).filter(k=>canSee(k[0]));if(!kids.length)return "";const nb=SECS.includes(x.g)?cnt(x.g):0;
   const open=UI.nav[x.g]!=null?UI.nav[x.g]:groupOf(v)===x.g;const inside=groupOf(v)===x.g;
-  return `<button class="nav grp ${inside?"par":""} ${open?"open":""}" data-grp-nav="${x.g}" aria-expanded="${open}">${ic(x.i,19)}<span style="flex:1">${t(x.l)}</span><svg class="chev-i" viewBox="0 0 20 20" width="14" height="14"><path d="M7 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-   <div class="navkids ${open?"open":""}">${kidsOf(x).map(k=>`<a class="nav sub ${k[0]===v?"on":""}" href="#${k[0]}">${ic(k[1],16)}<span class="nl" dir="auto">${esc(t(k[2]))}</span></a>`).join("")}</div>`}).join("")}
+  return `<button class="nav grp ${inside?"par":""} ${open?"open":""}" data-grp-nav="${x.g}" aria-expanded="${open}">${ic(x.i,19)}<span style="flex:1">${t(x.l)}</span>${nb?`<b class="nbadge" style="background:${XC[x.g][0]}" title="${nb} ${t("alerts")}">${nb}</b>`:""}<svg class="chev-i" viewBox="0 0 20 20" width="14" height="14"><path d="M7 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+   <div class="navkids ${open?"open":""}">${kids.map(k=>`<a class="nav sub ${k[0]===v?"on":""}" href="#${k[0]}">${ic(k[1],16)}<span class="nl" dir="auto">${esc(t(k[2]))}</span></a>`).join("")}</div>`}).join("")}
 function pickersHtml(v){const cx=ctxOf(v),F=UI.docF;
   const cyc=`<label class="pick">${ic("layers")}<select id="pickCycle" aria-label="${t("Cycle")}">${cyclesDesc().map(c=>`<option value="${c.id}" ${c===C()?"selected":""}>${esc(c.name)}${c===latestCycle()?" · "+t("latest"):""}</option>`).join("")}</select></label>`;
   const spr=`<label class="pick">${ic("cal")}<select id="pickSprint" aria-label="${t("Sprint")}">${sprints().map(s=>`<option value="${s.n}" ${s.n===UI.sprint?"selected":""}>${t("Sprint")} ${s.n}</option>`).join("")}</select></label>`;
@@ -206,27 +228,31 @@ function render(){
      ${big?"":`<div class="meta">${ctxOf(v)==="bsc"?esc(trOf(v).meta(v)):ctxOf(v)==="docs"?`${docList().length} ${t("of")} ${S.docs.length} ${t("documents")}${UI.docF.section?" · "+esc(UI.docF.section):""}`:`${esc(C().name)} &nbsp;|&nbsp; ${`${t("Sprint")} ${n} · <span class="ltr">${esc(shortPeriod(sp))}</span>`}`}</div>`}</div>
     <div class="right"><div class="icons">
       <button class="ibtn lang" id="langBtn" title="${lang==="en"?"العربية":"English"}">${ic("globe",17)}${lang==="en"?"عربي":"EN"}</button>
-      <button class="ibtn" id="bellBtn" title="${t("Needs attention")}">${ic("bell",19)}${alerts().length?"<em></em>":""}</button>
+      <button class="ibtn" id="bellBtn" title="${t("Alerts")}">${ic("bell",19)}${(n=>n?`<em class="cnt">${n>99?"99+":n}</em>`:"")(alerts().filter(a=>a.sev!=="info").length)}</button>
       <button class="ibtn" id="outBtn" title="${t("Sign out")}">${ic("out",19)}</button>
       <span class="avatar" title="${esc(Store.user.email)}">${esc(initials)}</span></div>
       <div class="picks">${pickersHtml(v)}</div></div>
    </div>
-   <div class="content" id="view">${!isLatest()&&(ctxOf(v)==="plan"||ctxOf(v)==="both")?`<div class="note warn" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${t("You are viewing an earlier cycle:")} <b>${esc(C().name)}</b><span class="sp" style="flex:1"></span><button class="btn sm" id="toLatest">${t("Back to")} ${esc(latestCycle().name)}</button></div>`:""}${VIEWS[vk(v)]()}</div>
+   <div class="content ${roView(v)?"ro":""}" id="view">${roView(v)?`<div class="note ronote">${ic("shield",16)} ${t("View only. You can see this section but not change it.")}</div>`:""}${alertStrip(v)}${!isLatest()&&(ctxOf(v)==="plan"||ctxOf(v)==="both")?`<div class="note warn" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${t("You are viewing an earlier cycle:")} <b>${esc(C().name)}</b><span class="sp" style="flex:1"></span><button class="btn sm" id="toLatest">${t("Back to")} ${esc(latestCycle().name)}</button></div>`:""}${VIEWS[vk(v)]()}</div>
   </div>${tabbarHtml(v)}</div>`;
   bindShell();BIND[vk(v)]&&BIND[vk(v)]();
+  if(roView(v))document.querySelectorAll("#view [data-pct],#view [data-just],#view [data-st],#view [data-cm],#view [data-tf],#view [data-gf]").forEach(el=>el.disabled=true);
+  const ab=$("#alTog");if(ab)ab.onclick=()=>{UI.alOpen=!UI.alOpen;render()};
+  document.querySelectorAll("#view [data-algo]").forEach(b=>b.onclick=()=>{location.hash=b.dataset.algo});
 }
+const roView=v=>!/^(reports|settings|dashboard)/.test(v)&&!/-reports$/.test(v)&&!canEdit(secOf(v));
 /* ---- phones: bottom tab bar (Reports · DOC · Dashboard · 12W · More) ---- */
 function tabbarHtml(v){const grp=groupOf(v);
-  const tab=(id,icon,label,on,attr)=>`<button class="tb ${on?"on":""}" ${attr}>${ic(icon,22)}<span>${label}</span></button>`;
+  const tab=(id,icon,label,on,attr)=>{const g=(attr.match(/data-go="([^"]+)"/)||[])[1];if(g&&!canSee(g))return `<span class="tb"></span>`;return `<button class="tb ${on?"on":""}" ${attr}>${ic(icon,22)}<span>${label}</span></button>`};
   const sheet=UI.sheet?sheetHtml(UI.sheet):"";
   return `<nav class="tabbar" aria-label="${t("Main menu")}">
    ${tab("rep","rep",t("Reports"),grp==="reports",'data-sheet="reports"')}
    ${tab("docs","docs","DOC",grp==="docs"||v==="docs",'data-go="docs-overview"')}
-   <button class="tb home ${v==="dashboard"?"on":""}" data-go="dashboard" aria-label="${t("Dashboard")}"><i>${ic("home",26)}</i></button>
+   <button class="tb home ${v==="dashboard"?"on":""}" data-go="${homeView()}" aria-label="${t("Dashboard")}"><i>${ic("home",26)}</i></button>
    ${tab("plan","cal","12W",grp==="plan"||v==="plan",'data-go="plan-overview"')}
    ${tab("more","menu",t("More"),/^(bsc|kpi)/.test(v),'data-sheet="more"')}
   </nav>${sheet}`}
-function sheetHtml(k){const it=(go,icon,label,extra)=>`<button class="sh-it" ${go?`data-go="${go}"`:""} ${extra||""}>${ic(icon,20)}<span>${label}</span></button>`;
+function sheetHtml(k){const it=(go,icon,label,extra)=>go&&!canSee(go)?"":`<button class="sh-it" ${go?`data-go="${go}"`:""} ${extra||""}>${ic(icon,20)}<span>${label}</span></button>`;
   const body=k==="reports"?it("reports-plan","cal",t("12-Week Plan"))+it("reports-docs","docs",t("PAM Documentation"))+it("bsc-reports","target","BSC")+it("kpi-reports","bars","KPIs")
    :it("bsc","target","BSC")+it("kpi","bars","KPIs")+it("plan-import","up",t("12-Week Plan")+" · "+t("Import file"))+it("docs-import","up",t("PAM Documentation")+" · "+t("Import file"))+it("settings","set",t("Settings"))+it("","globe",lang==="en"?"العربية":"English",'data-lang="1"')+it("","out",t("Sign out"),'data-signout="1"');
   return `<div class="sheet-bg" id="sheetBg"><div class="sheet" role="dialog" aria-label="${k==="reports"?t("Reports"):t("More")}"><div class="sh-grip"></div><b class="sh-t">${k==="reports"?t("Reports"):t("More")}</b>${body}</div></div>`}
@@ -253,20 +279,43 @@ function bindShell(){
   on("#pickSec",e=>{UI.docF.section=e.target.value;render()});
   on("#pickSta",e=>{UI.docF.status=e.target.value;render()});
   document.querySelectorAll("[data-grp-nav]").forEach(b=>b.onclick=()=>{const g=b.dataset.grpNav,x=NAV.find(n=>n&&n.g===g);const open=b.classList.contains("open");
-    if(x.go&&groupOf(UI.view)!==g){UI.nav[g]=true;location.hash=x.go;return}UI.nav[g]=!open;render()});
+    if(x.go&&canSee(x.go)&&groupOf(UI.view)!==g){UI.nav[g]=true;location.hash=x.go;return}UI.nav[g]=!open;render()});
   document.querySelectorAll(".nav").forEach(a=>a.addEventListener("click",()=>{UI.menu=false}));
   bindTabbar();
   const tl=$("#toLatest");if(tl)tl.onclick=()=>{viewCycle(latestCycle().id);render()};
 }
-function alerts(){
-  const n=UI.sprint,out=[];const pend=(UI.users||[]).filter(u=>u.status==="pending").length;if(pend)out.push({k:"user",text:`${pend} ${t("new account(s) waiting for your approval (Settings)")}`});if(!S.cycles.length||!sprints().length)return out;
-  C().goals.forEach(g=>{g.tasks.forEach((tk,i)=>{if(needsJust(n,tk.id))out.push({k:"warn",text:`${g.no}.${i+1} ${tk.title} — ${t("justification missing")}`,goal:g.id})})});
-  const sp=sprints().find(s=>s.n===n)||{};const days=Math.round((new Date(sp.due)-new Date(today()))/864e5);
-  if(days>=0&&days<=7)out.unshift({k:"due",text:`${t("Sprint")} ${n} ${t("report due")} ${sp.deadline} (${days} ${t("days")})`});
-  const outd=(UI.docF.section?S.docs.filter(d=>d.section===UI.docF.section):S.docs).filter(d=>d.status!=="Updated").length;if(outd)out.push({k:"doc",text:`${outd} ${t("PAM documents outdated")}`});
-  return out;
+// Alerts: one list for the whole app; each person sees only the sections they can open.
+// sev: bad = overdue / below target, warn = due within 3 days or needs action, info = housekeeping
+const daysTo=d=>Math.round((new Date(d+"T00:00:00")-new Date(today()+"T00:00:00"))/864e5);
+function alerts(){if(!S)return [];const out=[],add=(sec,sev,text,go,tag)=>out.push({sec,sev,text,go,tag});
+  if(isAdmin()){const pend=(UI.users||[]).filter(u=>u.status==="pending").length;if(pend)add("admin","warn",`${pend} ${t("new account(s) waiting for your approval (Settings)")}`,"settings")}
+  if(canView("plan")&&S.cycles.length){const c=latestCycle(),sp=c.sprints,td=today();
+    const cur=c===C()?UI.sprint:null,withData=sp.filter(x=>c.progress[x.n]&&Object.keys(c.progress[x.n]).length),ld=withData.length?withData[withData.length-1].n:null;
+    const N=sp.length,dueOf=(g,tk)=>Math.min(N,Math.ceil((g.tasks.indexOf(tk)+1)*N/g.tasks.length));
+    c.goals.forEach(g=>g.tasks.forEach((tk,i)=>{const ds=sp[dueOf(g,tk)-1];if(!ds)return;const p=ld?((c.progress[ld]||{})[tk.id]||{}).v:0;if(p!=null&&p>=100)return;
+      if(ds.end<td)add("plan","bad",`${g.no}.${i+1} ${tk.title} — ${t("overdue")} (${t("Sprint")} ${ds.n}, ${p==null?0:Math.round(p)}%)`,"plan");
+      else if(daysTo(ds.end)<=3)add("plan","warn",`${g.no}.${i+1} ${tk.title} — ${t("due in")} ${daysTo(ds.end)} ${t("days")}`,"plan")}));
+    if(ld){const tg=ld/N*100;c.goals.forEach(g=>{const vs=g.tasks.map(tk=>((c.progress[ld]||{})[tk.id]||{}).v).filter(v=>v!=null),v=vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:null;if(v!=null&&v<100&&v<tg-0.05)add("plan","bad",`${g.no}. ${g.title} — ${t("below target")} (${Math.round(v)}% / ${Math.round(tg)}%)`,"plan-overview","Behind")})}
+    sp.forEach(x=>{const d=daysTo(x.due);if(d>=0&&d<=3)add("plan","warn",`${t("Sprint")} ${x.n} ${t("report due")} ${x.deadline} (${d} ${t("days")})`,"reports-plan")});
+    if(cur&&c===C())c.goals.forEach(g=>g.tasks.forEach((tk,i)=>{if(needsJust(cur,tk.id))add("plan","warn",`${g.no}.${i+1} ${tk.title} — ${t("justification missing")}`,"plan")}))}
+  if(canView("docs")){sections().forEach(sc=>{const n=S.docs.filter(d=>d.section===sc&&d.status!=="Updated").length;if(n)add("docs","bad",`${sc}: ${n} ${t("PAM documents outdated")}`,"docs-overview","Outdated")})}
+  ["bsc","kpi"].forEach(k=>{if(!canView(k)||!S[k])return;const lab=k==="bsc"?"BSC":"KPI";let nod=0;
+    S[k].goals.forEach(g=>{const no=String(g.no||0).padStart(2,"0");
+      if(g.due&&g.status!=="Completed"){const d=daysTo(g.due);if(d<0)add(k,"bad",`${lab} ${no} ${g.title} — ${t("overdue since")} ${fmtDate(g.due)}`,k+"-g-"+g.id);else if(d<=3)add(k,"warn",`${lab} ${no} ${g.title} — ${t("due in")} ${d} ${t("days")}`,k+"-g-"+g.id)}
+      (g.tasks||[]).forEach(tk=>{if(tk.status==="Completed")return;if(!tk.due){nod++;return}const d=daysTo(tk.due);
+        if(d<0)add(k,"bad",`${lab} ${no} · ${tk.title} — ${t("overdue since")} ${fmtDate(tk.due)}`,k+"-g-"+g.id);else if(d<=3)add(k,"warn",`${lab} ${no} · ${tk.title} — ${t("due in")} ${d} ${t("days")}`,k+"-g-"+g.id)})});
+    if(nod)add(k,"info",`${nod} ${t("open tasks have no due date, so they cannot raise alerts")}`,k)});
+  const o={bad:0,warn:1,info:2};return out.sort((a,b)=>o[a.sev]-o[b.sev]);
 }
-function showAlerts(){const a=alerts();modal(t("Needs attention"),a.length?`<div class="upd">${a.map(x=>`<div>${x.k==="doc"?ic("docs",18):x.k==="user"?`<span style="color:#1E63C8">${ic("users",18)}</span>`:`<span style="color:${x.k==="due"?"#1E63C8":"#E8821E"}">${ic(x.k==="due"?"cal":"bell",18)}</span>`}<span>${esc(x.text)}</span><small></small></div>`).join("")}</div>`:`<div class="empty">${t("Nothing needs attention.")}</div>`,null)}
+const AL_C=new Proxy({},{get:(o,k)=>k==="admin"?["#01474D","#01474D"]:XC[k]});
+const alRow=x=>`<button class="alrow ${x.sev}" data-algo="${esc(x.go)}" style="--c1:${AL_C[x.sec][0]}"><i></i><span dir="auto">${esc(x.text)}</span><small>${t(x.tag||(x.sev==="bad"?"Overdue":x.sev==="warn"?"Soon":"Info"))}</small></button>`;
+function showAlerts(){const A=alerts();const groups=["admin"].concat(SECS).map(k=>[k,A.filter(a=>a.sec===k)]).filter(g=>g[1].length);
+  modal(t("Alerts"),groups.length?`<div class="algrp">${groups.map(([k,L])=>`<section style="--c1:${AL_C[k][0]}"><h4>${k==="admin"?ic("users",16):ic(XI[k],16)} ${t(k==="admin"?"Accounts":SEC_L[k])}<b>${L.filter(a=>a.sev!=="info").length}</b></h4>${L.map(alRow).join("")}</section>`).join("")}</div>`:`<div class="empty">${t("Nothing needs attention.")}</div>`,null);
+  document.querySelectorAll("#modal-root [data-algo]").forEach(b=>b.onclick=()=>{closeModal();location.hash=b.dataset.algo})}
+// list at the top of each section's main pages
+function alertStrip(v){if(!/^(plan-overview|plan|docs-overview|docs|bsc|kpi)$/.test(v))return "";const k=secOf(v),L=alerts().filter(a=>a.sec===k);if(!L.length)return "";
+  const nb=L.filter(a=>a.sev==="bad").length,nw=L.filter(a=>a.sev==="warn").length,open=!!UI.alOpen,show=open?L:L.slice(0,3);
+  return `<div class="card alstrip" style="--c1:${AL_C[k][0]}"><div class="alhead">${ic("bell",18)}<b>${t("Alerts")}</b>${nb?`<span class="st bad">${nb} ${t("Urgent")}</span>`:""}${nw?`<span class="st warn">${nw} ${t("Soon")}</span>`:""}<span style="flex:1"></span>${L.length>3?`<button class="btn sm" id="alTog">${open?t("Show less"):t("Show all")+" ("+L.length+")"}</button>`:""}</div>${show.map(alRow).join("")}</div>`}
 
 /* ================= login ================= */
 function renderLogin(){
@@ -1118,25 +1167,45 @@ VIEWS.settings=()=>{
    <div class="card"><h3>${t("Connection")}</h3>${Store.mode==="firebase"?`<div class="note">${t("Connected to Firebase. Data is shared across devices.")}<br><span class="ltr">${esc((window.FIREBASE_CONFIG||{}).projectId)}</span></div>`:
      `<div class="note warn">${t("Preview mode. Data is saved in this browser only. Add your Firebase settings in firebase-config.js to go live with real logins.")}</div>`}
      <p style="font-size:13px;color:var(--mut)">${t("Signed in as")} <b class="ltr">${esc(Store.user.email)}</b></p></div>
-   <div class="card"><h3>${t("Users & access")}${(UI.users||[]).filter(u=>u.status==="pending").length?`<span class="st warn">${(UI.users||[]).filter(u=>u.status==="pending").length} ${t("waiting")}</span>`:""}</h3>${usersHtml()}</div>
+   ${isAdmin()?`<div class="card"><h3>${t("Users & access")}${(UI.users||[]).filter(u=>u.status==="pending").length?`<span class="st warn">${(UI.users||[]).filter(u=>u.status==="pending").length} ${t("waiting")}</span>`:""}</h3>${usersHtml()}</div>
    <div class="card"><h3>${t("Backup")}</h3><div class="toolbar"><button class="btn" id="bkOut">${t("Download backup (.json)")}</button><label class="btn" for="bkIn">${t("Restore from backup")}</label><input type="file" id="bkIn" accept=".json" hidden></div>
-     <div class="toolbar" style="margin-top:10px"><button class="btn danger" id="reset">${t("Reset to original data")}</button></div></div>
+     <div class="toolbar" style="margin-top:10px"><button class="btn danger" id="reset">${t("Reset to original data")}</button></div></div>`:""}
    <div class="card"><h3>${t("Activity log")}</h3><div class="upd" style="max-height:260px;overflow:auto">${(S.log||[]).slice(0,40).map(l=>`<div><span style="color:var(--mut)">${ic("edit",16)}</span><span>${esc(l.text)}<br><small>${esc(l.by)}</small></span><small>${new Date(l.at).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</small></div>`).join("")||`<div class="empty">${t("No activity yet.")}</div>`}</div></div>
   </div></div>`;
 };
+const PERM_L={edit:"View and edit",view:"View only","":"No access"};
+const roleL=u=>u.role==="exec"?t("Executive (GM / CEO)"):t("Employee");
+function permChips(u){if(u.role==="exec")return `<span class="pchip">${t("All sections · view only")}</span>`;const p=u.perms||{},ks=SECS.filter(k=>p[k]);
+  return ks.length?ks.map(k=>`<span class="pchip ${p[k]}" style="--c1:${XC[k][0]}">${t(SEC_L[k])} · ${t(p[k]==="edit"?"Edit":"View")}</span>`).join(""):`<span class="pchip none">${t("No sections yet")}</span>`}
 function usersHtml(){
   if(Store.mode!=="firebase")return `<p style="font-size:13px;color:var(--mut);margin:0">${t("Accounts start once Firebase is connected.")}</p>`;
-  if(ACCESS.role!=="admin")return `<p style="font-size:13px;color:var(--mut);margin:0">${t("Only the admin manages accounts.")}</p>`;
+  if(!isAdmin())return `<p style="font-size:13px;color:var(--mut);margin:0">${t("Only the admin manages accounts.")}</p>`;
   if(ACCESS.legacy)return `<div class="note warn">${t("Publish the new Firestore rules (firestore.rules) to turn on account approval.")}</div>`;
   const ord={pending:0,approved:1,rejected:2};const L=(UI.users||[]).slice().sort((a,b)=>(ord[a.status]||0)-(ord[b.status]||0));
-  if(!L.length)return `<p style="font-size:13px;color:var(--mut);margin:0">${t("No sign-up requests yet. People can create an account from the sign-in page.")}</p>`;
   const lbl={pending:["warn","Waiting"],approved:["ok","Approved"],rejected:["bad","Not approved"]};
-  return `<div class="cyl">${L.map(u=>`<div style="flex-wrap:wrap"><span style="min-width:0;flex:1"><b>${esc(u.name||"—")}</b><br><small class="ltr" style="color:var(--mut)">${esc(u.email)}</small></span><span class="st ${lbl[u.status]?lbl[u.status][0]:"gray"}">${t(lbl[u.status]?lbl[u.status][1]:u.status)}</span>
-    ${u.status!=="approved"?`<button class="btn sm pri" data-uok="${u.uid}">${t("Approve")}</button>`:""}${u.status!=="rejected"?`<button class="btn sm" data-uno="${u.uid}">${u.status==="approved"?t("Remove access"):t("Reject")}</button>`:""}</div>`).join("")}</div>
-   <p style="font-size:12px;color:var(--mut);margin:10px 0 0">${t("Approved users can view and edit everything. Section permissions come in a later version.")}</p>`}
+  return `<div class="toolbar" style="margin-bottom:12px"><button class="btn pri" id="uAdd">${ic("plus",16)} ${t("Add employee")}</button></div>
+   ${L.length?`<div class="cyl ulist">${L.map(u=>`<div><span style="min-width:0;flex:1"><b>${esc(u.name||"—")}</b> <small style="color:var(--mut)">· ${roleL(u)}</small><br><small class="ltr" style="color:var(--mut)">${esc(u.email)}</small><span class="pchips">${u.status==="approved"?permChips(u):""}</span></span><span class="st ${lbl[u.status]?lbl[u.status][0]:"gray"}">${t(lbl[u.status]?lbl[u.status][1]:u.status)}</span>
+    <button class="btn sm ${u.status==="pending"?"pri":""}" data-uacc="${u.uid}">${u.status==="approved"?t("Edit access"):t("Approve")}</button>${u.status!=="rejected"?`<button class="btn sm" data-uno="${u.uid}">${u.status==="approved"?t("Remove access"):t("Reject")}</button>`:""}</div>`).join("")}</div>`:`<p style="font-size:13px;color:var(--mut);margin:0">${t("No accounts yet. Add an employee, or people can create an account from the sign-in page.")}</p>`}
+   <p style="font-size:12px;color:var(--mut);margin:10px 0 0">${t("Each employee sees only the sections you give them. Executives see every section and the dashboard, read only.")}</p>`}
+function accessForm(u,isNew){const p=(u&&u.perms)||{},r=(u&&u.role)||"member";
+  return `${isNew?`<div class="grid" style="grid-template-columns:1fr 1fr;gap:12px"><div class="field"><label for="uN">${t("Name")}</label><input class="in" id="uN"></div><div class="field"><label for="uE">${t("Email")}</label><input class="in ltr" id="uE" type="email"></div></div>`:`<p style="margin:0 0 10px"><b>${esc(u.name||"—")}</b> <span class="ltr" style="color:var(--mut)">${esc(u.email)}</span></p>`}
+   <div class="field" style="margin-top:12px"><label for="uR">${t("Role")}</label><select class="in" id="uR"><option value="member" ${r!=="exec"?"selected":""}>${t("Employee")}</option><option value="exec" ${r==="exec"?"selected":""}>${t("Executive (GM / CEO)")}</option></select></div>
+   <div id="uPerms" ${r==="exec"?"hidden":""}><label style="display:block;margin:14px 0 6px;font-size:13px;font-weight:600">${t("Sections")}</label><div class="permgrid">${SECS.map(k=>`<div style="--c1:${XC[k][0]}"><span>${ic(XI[k],16)} ${t(SEC_L[k])}</span><select class="in" data-perm="${k}">${["","view","edit"].map(o=>`<option value="${o}" ${(p[k]||"")===o?"selected":""}>${t(PERM_L[o])}</option>`).join("")}</select></div>`).join("")}</div></div>
+   <p id="uExec" style="font-size:12.5px;color:var(--mut);margin:12px 0 0" ${r==="exec"?"":"hidden"}>${t("Executives see the dashboard, every section and the reports. They cannot change anything.")}</p>
+   ${isNew?`<p style="font-size:12.5px;color:var(--mut);margin:12px 0 0">${t("They get an email with a link to set their own password.")}</p>`:""}<div class="note bad" id="uErr" hidden></div>`}
+function readAccess(){const role=$("#uR").value,perms={};if(role!=="exec")document.querySelectorAll("[data-perm]").forEach(s=>{if(s.value)perms[s.dataset.perm]=s.value});return {role,perms}}
+function bindAccessForm(){$("#uR").onchange=e=>{$("#uPerms").hidden=e.target.value==="exec";$("#uExec").hidden=e.target.value!=="exec"}}
 BIND.settings=()=>{
   const setU=async(uid,status)=>{try{await Store.setUser(uid,{status,by:Store.user.email,at:new Date().toISOString()});const u=(UI.users||[]).find(x=>x.uid===uid);if(u)u.status=status;log(`${t(status==="approved"?"User approved":"User access removed")}: ${u?u.email:uid}`,status==="approved"?"ok":"warn");persist();render()}catch(e){toast(fbMsg(e))}};
-  document.querySelectorAll("[data-uok]").forEach(b=>b.onclick=()=>setU(b.dataset.uok,"approved"));
+  const err=m=>{const e=$("#uErr");e.textContent=m;e.hidden=false};
+  document.querySelectorAll("[data-uacc]").forEach(b=>b.onclick=()=>{const u=(UI.users||[]).find(x=>x.uid===b.dataset.uacc);
+    modal(u.status==="approved"?t("Edit access"):t("Approve account"),accessForm(u,false),()=>{const a=readAccess();if(a.role!=="exec"&&!Object.keys(a.perms).length){err(t("Give at least one section, or choose Executive."));return false}
+      Store.setUser(u.uid,{status:"approved",role:a.role,perms:a.perms,by:Store.user.email,at:new Date().toISOString()}).then(()=>{Object.assign(u,{status:"approved"},a);log(`${t("Access updated")}: ${u.email}`,"ok");persist();closeModal();render()}).catch(e=>err(fbMsg(e)));return false});bindAccessForm()});
+  const ua=$("#uAdd");if(ua)ua.onclick=()=>{modal(t("Add employee"),accessForm(null,true),()=>{const name=$("#uN").value.trim(),email=$("#uE").value.trim().toLowerCase(),a=readAccess();
+      if(!name||!/^\S+@\S+\.\S+$/.test(email)){err(t("Enter the name and a valid email."));return false}if(a.role!=="exec"&&!Object.keys(a.perms).length){err(t("Give at least one section, or choose Executive."));return false}
+      const ok=$("#mok");ok.disabled=true;ok.textContent=t("Adding…");
+      Store.addUser(name,email,a.role,a.perms).then(u=>{UI.users=(UI.users||[]).concat(u);log(`${t("Employee added")}: ${email}`,"ok");persist();closeModal();render();toast(t("Added. A link to set the password was emailed to")+" "+email)})
+       .catch(e=>{ok.disabled=false;ok.textContent=t("Save");err(e&&e.code==="auth/email-already-in-use"?t("This email already has an account. Find it in the list and use Edit access."):fbMsg(e))});return false});bindAccessForm()};
   document.querySelectorAll("[data-uno]").forEach(b=>b.onclick=()=>setU(b.dataset.uno,"rejected"));
   $("#saveCycle").onclick=()=>{const c=C();["name","division","gm","focal","title"].forEach(k=>c[k]=$("#c_"+k).value.trim());
     document.querySelectorAll("[data-sp][data-k]").forEach(i=>{c.sprints[+i.dataset.sp][i.dataset.k]=i.value});
@@ -1152,9 +1221,9 @@ BIND.settings=()=>{
       if($("#ncCopy").checked)cy.goals=L.goals.map(g=>({id:id+"g"+g.no,no:g.no,title:g.title,dep:g.dep,tasks:g.tasks.map((x,i)=>({id:id+"g"+g.no+"."+(i+1),title:x.title}))}));
       S.cycles.push(cy);viewCycle(id);log(`${t("New cycle")}: ${cy.name}`,"ok");persist();render();return true})};
   const dc=$("#delCycle");if(dc)dc.onclick=()=>confirmBox(t("Delete")+" "+C().name+" "+t("and all its progress?"),()=>{const nm=C().name;S.cycles=S.cycles.filter(c=>c!==C());viewCycle(latestCycle().id);log(`${t("Cycle deleted")}: ${nm}`,"warn");persist();render()});
-  $("#bkOut").onclick=()=>download(new Blob([JSON.stringify(S,null,1)],{type:"application/json"}),`bpp-backup-${today()}.json`);
+  if(isAdmin()){$("#bkOut").onclick=()=>download(new Blob([JSON.stringify(S,null,1)],{type:"application/json"}),`bpp-backup-${today()}.json`);
   $("#bkIn").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=migrate(JSON.parse(await f.text()));if(!d||!d.cycles||!d.docs)throw new Error("bad");confirmBox(t("Replace all current data with this backup?"),()=>{S=d;viewCycle(latestCycle().id);log(t("Restored from backup"),"warn");persist();render()})}catch(x){toast(t("This is not a valid backup file."))}};
-  $("#reset").onclick=()=>confirmBox(t("Reset all data to the original Word and Excel files? Your changes will be lost."),()=>{S=migrate(clone(window.SEED));viewCycle(latestCycle().id);log(t("Data reset to original files"),"warn");persist();render()});
+  $("#reset").onclick=()=>confirmBox(t("Reset all data to the original Word and Excel files? Your changes will be lost."),()=>{S=migrate(clone(window.SEED));viewCycle(latestCycle().id);log(t("Data reset to original files"),"warn");persist();render()});}
 };
 
 /* ================= modal ================= */
@@ -1171,10 +1240,19 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
 
 /* ================= boot ================= */
 const ALIAS={import:"plan-import",reports:"reports-plan"};
-function route(){UI.sheet=null;let h=(location.hash||"#dashboard").slice(1);h=ALIAS[h]||h;UI.view=VIEWS[vk(h)]?h:"dashboard";if(UI.trEdit&&!UI.view.endsWith("-g-"+UI.trEdit.id))UI.trEdit=null;UI.menu=false;render();window.scrollTo(0,0)}
+function route(){UI.sheet=null;let h=(location.hash||"#dashboard").slice(1);h=ALIAS[h]||h;UI.view=VIEWS[vk(h)]?h:"dashboard";if(S&&!canSee(UI.view)){UI.view=homeView();try{history.replaceState(null,"","#"+UI.view)}catch(e){}}if(UI.trEdit&&!UI.view.endsWith("-g-"+UI.trEdit.id))UI.trEdit=null;UI.menu=false;render();window.scrollTo(0,0)}
 function fbMsg(e){const c=(e&&e.code)||"";const M={"auth/invalid-credential":"Wrong email or password.","auth/wrong-password":"Wrong email or password.","auth/user-not-found":"No account with this email. Ask the admin to add you.","auth/invalid-email":"Enter a valid email address.","auth/email-already-in-use":"An account with this email already exists. Sign in instead.","auth/weak-password":"Use at least 6 characters for the password.","auth/operation-not-allowed":"Sign-up is turned off in Firebase. Turn on Email/Password in Authentication > Sign-in method.","auth/too-many-requests":"Too many attempts. Try again in a few minutes.","auth/network-request-failed":"No connection. Check your internet and try again.","auth/unauthorized-domain":"This website address is not allowed yet. Add it in Firebase: Authentication > Settings > Authorized domains.","permission-denied":"The database refused access. Publish firestore.rules in Firebase: Firestore > Rules.","failed-precondition":"The Firestore database is not created yet. Create it in Firebase: Firestore Database > Create database.","not-found":"The Firestore database is not created yet. Create it in Firebase: Firestore Database > Create database.","unavailable":"Could not reach the database. Check your connection and that Firestore is created."};return M[c]?t(M[c]):((e&&e.message)||String(e))}
 let ACCESS={role:"admin"};
-function renderWaiting(st){const rej=st==="rejected";
+// Roles: admin (everything), exec (GM / CEO: sees every section, read only), member (only the sections given, view or edit)
+const SECS=["plan","docs","bsc","kpi"],SEC_L={plan:"12-Week Plan",docs:"PAM Documentation",bsc:"BSC",kpi:"KPIs"};
+const isAdmin=()=>ACCESS.role==="admin";
+const permOf=k=>ACCESS.role==="admin"?"edit":ACCESS.role==="exec"?"view":((ACCESS.perms||{})[k]||"");
+const canView=k=>k==="dash"?SECS.every(x=>permOf(x)):!!permOf(k);
+const canEdit=k=>permOf(k)==="edit";
+const secOf=v=>v==="dashboard"?"dash":v==="settings"?"settings":/^(bsc|kpi)/.test(v)?v.slice(0,3):/^(docs|reports-docs)/.test(v)?"docs":"plan";
+function canSee(v){const k=secOf(v);if(k==="settings")return isAdmin()||canEdit("plan");if(/-import$/.test(v))return canEdit(k);return canView(k)}
+function homeView(){if(canView("dash"))return "dashboard";const k=SECS.find(canView);return k?{plan:"plan-overview",docs:"docs-overview",bsc:"bsc",kpi:"kpi"}[k]:"dashboard"}
+function renderWaiting(st){const rej=st==="rejected";if(st==="nosec"){$("#root").innerHTML=`<div style="max-width:560px;margin:80px auto;padding:0 16px"><div class="card" style="text-align:center;padding:32px"><h3 style="justify-content:center">${t("No sections yet")}</h3><p style="color:var(--mut)">${t("Your account is approved, but the admin has not given you any section yet.")}</p><div class="toolbar" style="justify-content:center"><button class="btn" id="wOut">${t("Sign out")}</button><button class="btn pri" id="wRe">${t("Try again")}</button></div></div></div>`;$("#wOut").onclick=async()=>{await Store.signOut();S=null;render()};$("#wRe").onclick=()=>boot();return}
   $("#root").innerHTML=`<div style="max-width:560px;margin:80px auto;padding:0 16px"><div class="card" style="text-align:center;padding:32px"><span class="logo-badge"><span class="nama-logo" role="img" aria-label="Nama Water Services"></span></span><h3 style="justify-content:center;margin-top:14px">${rej?t("Access not approved"):t("Your account is waiting for approval")}</h3>
    <p style="color:var(--mut)">${rej?t("The admin did not approve this account. Contact the admin if you think this is a mistake."):t("Your request was sent to the admin. You can sign in once it is approved.")}</p>
    <p class="ltr" style="font-size:13px"><b>${esc(Store.user&&Store.user.email)}</b></p>
@@ -1186,8 +1264,11 @@ async function boot(){
   if(ACCESS.role==="none"){S=null;renderWaiting(ACCESS.status);return}
   if(ACCESS.role==="admin"&&Store.mode==="firebase"&&!ACCESS.legacy)Store.listUsers().then(l=>{UI.users=l;if(S)render()}).catch(()=>{});
   try{S=await Store.load()}catch(e){console.error(e);S=null;$("#root").innerHTML=`<div style="max-width:560px;margin:80px auto;padding:0 16px"><div class="card"><h3>${t("Could not open the data")}</h3><div class="note bad">${esc(fbMsg(e))}</div><div class="toolbar" style="margin-top:14px"><button class="btn pri" onclick="location.reload()">${t("Try again")}</button></div></div></div>`;return}
-  S=migrate(S);if(!S||!S.cycles||!S.cycles.length)S=migrate(clone(window.SEED));
-  viewCycle(latestCycle().id);render()}
+  const seed=migrate(clone(window.SEED));if(!S.cycles||!S.cycles.length)S.cycles=seed.cycles;if(!S.docs)S.docs=canView("docs")?[]:seed.docs;if(!S.log)S.log=[];
+  S=migrate(S);
+  viewCycle(latestCycle().id);
+  if(!SECS.some(canView)){S=null;renderWaiting("nosec");return}
+  if(!canSee(UI.view))UI.view=homeView();render()}
 window.addEventListener("hashchange",route);
 (async()=>{
   try{await Store.init()}catch(e){console.error(e);toast("Firebase could not load. Using preview mode.")}
