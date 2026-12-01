@@ -396,6 +396,54 @@ html[dir="rtl"] .nama-logo{background-position:right center}
   .pgrp .pick{flex:1 1 140px}
   .pick select{flex:1;min-width:0}
 }
+/* ---------- BSC ---------- */
+.bsc-sum{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:16px}
+.bsc-sum button{cursor:pointer}
+.bsc-sum small b{color:var(--navy)}
+.bsc-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:6px;vertical-align:1px;background:var(--gray)}
+.bsc-dot.ok{background:var(--blue)}.bsc-dot.done{background:var(--ok)}.bsc-dot.warn{background:var(--warn)}
+.bsc-bar{padding:10px 14px;margin-bottom:16px}
+.bsc-count{font-size:12.5px;color:var(--mut)}
+.bsc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.bsc-card{display:flex;flex-direction:column;gap:10px;padding:16px 18px;border-top:3px solid var(--gray)}
+.bsc-card.ok{border-top-color:var(--blue)}.bsc-card.done{border-top-color:var(--ok)}.bsc-card.warn{border-top-color:var(--warn)}
+.bsc-card header{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:start}
+.bsc-card h4{margin:0;font-size:15.5px;font-weight:600;line-height:1.3;align-self:center}
+.bsc-card header .st{margin-top:5px}
+.bsc-no{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px;background:var(--gray)}
+.bsc-card.ok .bsc-no{background:linear-gradient(160deg,#03616A,var(--navy))}
+.bsc-card.done .bsc-no{background:linear-gradient(160deg,#3BB253,#24903A)}
+.bsc-card.warn .bsc-no{background:linear-gradient(160deg,#F09A42,#D2700F)}
+.btn.ico{padding:6px 8px;color:var(--navy)}
+.bsc-sub{margin:0;color:var(--mut);font-size:13.5px;font-weight:500}
+.bsc-prog .bar{display:block;height:9px}
+.bsc-prog .bar i{background:var(--gold)}
+.bsc-card.ok .bsc-prog .bar i{background:linear-gradient(90deg,#3D86E6,var(--blue))}
+.bsc-card.done .bsc-prog .bar i{background:var(--ok)}
+.bsc-card.warn .bsc-prog .bar i{background:var(--warn)}
+.bsc-meta{display:flex;justify-content:space-between;align-items:baseline;margin-top:-4px;font-size:12.5px;color:var(--mut)}
+.bsc-meta b{font-size:17px;color:var(--navy)}
+.bsc-card.done .bsc-meta b{color:#24903A}
+.bsc-hint{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;background:var(--warn-soft);color:#7A4A0F;border-radius:8px;padding:6px 10px}
+.lnk{border:0;background:none;padding:0;color:var(--blue);font-weight:600;font-size:12px;text-decoration:underline;margin-inline-start:auto}
+.bsc-upd{list-style:none;margin:0;padding:10px 0 0;border-top:1px dashed var(--line);display:grid;gap:6px}
+.bsc-upd:empty{display:none}
+.bsc-upd li{display:flex;gap:8px;align-items:center;background:#F5F7FA;border-radius:8px;border-inline-start:3px solid var(--gray);padding:6px 6px 6px 10px;font-size:13px;color:#2C3E48}
+html[dir="rtl"] .bsc-upd li{padding:6px 10px 6px 6px}
+.bsc-card.ok .bsc-upd li{border-inline-start-color:var(--blue)}.bsc-card.done .bsc-upd li{border-inline-start-color:var(--ok)}.bsc-card.warn .bsc-upd li{border-inline-start-color:var(--warn)}
+.bsc-upd .tx{flex:1;min-width:0;overflow-wrap:anywhere;text-align:start}
+.bsc-upd small{color:var(--mut);font-size:11px;white-space:nowrap}
+.bsc-upd .acts{display:flex;gap:2px}
+.bsc-upd .acts button{border:0;background:none;width:24px;height:24px;border-radius:6px;display:grid;place-items:center;color:var(--mut);font-size:16px;line-height:1}
+.bsc-upd .acts button:hover{background:#E6EBF2;color:var(--navy)}
+@media (hover:hover){.bsc-upd .acts{opacity:0;transition:opacity .15s}.bsc-upd li:hover .acts,.bsc-upd li:focus-within .acts{opacity:1}}
+.bsc-add{display:flex;gap:6px}
+.bsc-add .in{padding:6px 10px;font-size:13px;background:#FAFBFC}
+.bsc-pin{display:flex;gap:10px;align-items:center}.bsc-pin input[type=range]{flex:1;accent-color:var(--navy)}.bsc-pin .in{width:76px;flex:none}
+.bsc-eus{display:grid;gap:6px}
+.bsc-eu{display:grid;grid-template-columns:minmax(0,1fr) 150px auto;gap:6px}
+@media (max-width:1200px){.bsc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:760px){.bsc-grid{grid-template-columns:minmax(0,1fr)}.bsc-eu{grid-template-columns:minmax(0,1fr) auto}.bsc-eu input[type=date]{grid-column:1;grid-row:2}}
 
 </style>
 </head>
@@ -3498,6 +3546,17 @@ window.SEED = {
 "log": []
 };
 
+/* BSC tasks seed (from the BSC task cards, 1 Dec 2026). Progress null = not measured yet. */
+window.SEED_BSC = [
+{"id":"b1","no":1,"title":"Internal Audit Findings","subtitle":"Monitor closure of 7 findings","status":"Ongoing","progress":57,"updates":[{"id":"u1a","text":"4 closed"},{"id":"u1b","text":"2 overdue"},{"id":"u1c","text":"1 Not due"}]},
+{"id":"b2","no":2,"title":"Monthly Water Production","subtitle":"Consolidate monthly data","status":"Ongoing","progress":66,"updates":[{"id":"u2a","text":"June submitted"},{"id":"u2b","text":"July submitted"},{"id":"u2c","text":"August Submitted (two new columns were added)"}]},
+{"id":"b3","no":3,"title":"APSR Q2 Data Return","subtitle":"Submit regulatory data","status":"Completed","progress":50,"updates":[{"id":"u3a","text":"Submitted on time"}]},
+{"id":"b4","no":4,"title":"Muscat Verification Project","subtitle":"4 Findings on GIS & 3 AR","status":"Completed","progress":100,"updates":[{"id":"u4a","text":"all responses were submitted"},{"id":"u4b","text":"waiting for IA GM to send the final Report"}]},
+{"id":"b5","no":5,"title":"Balanced Scorecard & KPIs","subtitle":"Monitor 14 KPIs","status":"Ongoing","progress":null,"updates":[{"id":"u5a","text":"as per the last update (Sep 2026)"},{"id":"u5b","text":"4 high risks"},{"id":"u5c","text":"5 on track"},{"id":"u5d","text":"4 completed"}]},
+{"id":"b6","no":6,"title":"Water Quality Plan","subtitle":"10 action items","status":"Ongoing","progress":50,"updates":[{"id":"u6a","text":"5 completed"},{"id":"u6b","text":"1 due"},{"id":"u6c","text":"4 not due"}]},
+{"id":"b7","no":7,"title":"Quarterly Management Report","subtitle":"Executive review","status":"Completed","progress":50,"updates":[{"id":"u7a","text":"Q2 submitted"}]}
+];
+
 </script>
 <script>/* template.js */
 /* The original Word form, used to build the sprint report */
@@ -3641,7 +3700,45 @@ const AR={
 "User access removed":"تم إلغاء صلاحية مستخدم",
 "new account(s) waiting for your approval (Settings)":"حساب جديد بانتظار موافقتك (الإعدادات)",
 "More":"المزيد",
-"Main menu":"القائمة الرئيسية"
+"Main menu":"القائمة الرئيسية",
+"BSC · Balanced Scorecard":"BSC · بطاقة الأداء المتوازن",
+"All tasks":"كل المهام",
+"Average progress":"متوسط الإنجاز",
+"of tasks":"من المهام",
+"Ongoing":"جارية",
+"On hold":"متوقفة",
+"Marked completed but progress is":"الحالة مكتملة لكن الإنجاز",
+"Set to 100%":"اجعله 100%",
+"Progress is 100%":"الإنجاز 100%",
+"Mark completed":"اجعلها مكتملة",
+"Edit task":"تعديل المهمة",
+"update":"تحديث",
+"updates":"تحديثات",
+"Add an update…":"أضف تحديث…",
+"Add update":"إضافة تحديث",
+"Search tasks and updates…":"ابحث في المهام والتحديثات…",
+"Add task":"إضافة مهمة",
+"No tasks match the filters.":"ما فيه مهام تطابق الفلاتر.",
+"No BSC tasks yet. Add the first one.":"ما فيه مهام BSC للحين. أضف أول مهمة.",
+"Edit update":"تعديل التحديث",
+"Update":"التحديث",
+"Date":"التاريخ",
+"Write the update first.":"اكتب التحديث أول.",
+"update edited":"تم تعديل تحديث",
+"Delete this update?":"حذف هذا التحديث؟",
+"update deleted":"تم حذف تحديث",
+"No.":"الرقم",
+"Task title":"اسم المهمة",
+"Description":"الوصف",
+"e.g. Monitor closure of 7 findings":"مثال: متابعة إغلاق 7 ملاحظات",
+"Updates":"التحديثات",
+"Delete task":"حذف المهمة",
+"Enter a task title.":"اكتب اسم المهمة.",
+"BSC task edited":"تم تعديل مهمة BSC",
+"BSC task added":"تمت إضافة مهمة BSC",
+"Write the update…":"اكتب التحديث…",
+"Delete this BSC task and all its updates?":"حذف مهمة BSC هذي وكل تحديثاتها؟",
+"BSC task deleted":"تم حذف مهمة BSC"
 };
 let cur="en";
 const t=s=>cur==="ar"?(AR[s]!=null?AR[s]:s):s;
@@ -3770,7 +3867,7 @@ const Store={
 /* ================= state & calculations ================= */
 let S=null;                     // app data
 const VIEWS={},BIND={};
-const UI={nav:{},view:"dashboard",cycle:null,sprint:null,open:{},docF:{section:"",type:"",focal:"",status:"",q:""},planF:{status:"",dep:""},rep:{group:null,type:null,sprint:null},imp:null,menu:false};
+const UI={nav:{},view:"dashboard",cycle:null,sprint:null,open:{},docF:{section:"",type:"",focal:"",status:"",q:""},planF:{status:"",dep:""},bscF:{status:"",q:""},rep:{group:null,type:null,sprint:null},imp:null,menu:false};
 let saveTimer=null;
 function persist(msg){clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{try{await Store.save(S);toast(msg||t("Saved"))}catch(e){toast(t("Could not save: ")+fbMsg(e))}},350)}
 function log(text,kind){S.log=S.log||[];S.log.unshift({at:new Date().toISOString(),by:Store.user&&Store.user.email||"",text,kind:kind||"info"});S.log=S.log.slice(0,300)}
@@ -3785,6 +3882,8 @@ function migrate(d){
   if(!d.cycles){const c=Object.assign({},d.cycle||{});const m=String(c.name||"").match(/\d+/);c.no=m?+m[0]:8;c.id="c"+c.no;c.goals=d.goals||[];c.progress=d.progress||{};
     d={version:2,cycles:[c],docs:d.docs||[],log:d.log||[],updated:d.updated};}
   d.cycles.forEach(c=>{c.goals=c.goals||[];c.progress=c.progress||{};c.sprints=c.sprints||[];if(!c.id)c.id="c"+c.no});
+  if(!d.bsc||!Array.isArray(d.bsc.tasks))d.bsc={tasks:clone(window.SEED_BSC||[])};
+  d.bsc.tasks.forEach(k=>{k.updates=k.updates||[]});
   return d;
 }
 const sprints=()=>C().sprints;
@@ -3814,11 +3913,12 @@ const uniq=k=>[...new Set(S.docs.map(d=>d[k]).filter(Boolean))].sort();
 // Menu: groups open with an arrow. A group with a page (go) opens that page too.
 const NAV=[{k:"dashboard",i:"home",l:"Dashboard"},
   {g:"plan",go:"plan",i:"cal",l:"12-Week Plan",kids:[["plan","cal","Plan & progress"],["plan-import","up","Import file"]]},
-  {g:"docs",go:"docs",i:"docs",l:"PAM Documentation",kids:[["docs","docs","Documents"],["docs-import","up","Import file"]]},0,
+  {g:"docs",go:"docs",i:"docs",l:"PAM Documentation",kids:[["docs","docs","Documents"],["docs-import","up","Import file"]]},
+  {k:"bsc",i:"target",l:"BSC"},0,
   {g:"reports",i:"rep",l:"Reports",kids:[["reports-plan","cal","12-Week Plan"],["reports-docs","docs","PAM Documentation"]]},
   {k:"settings",i:"set",l:"Settings"}];
-const TITLES={dashboard:"Business Performance Overview",plan:"12-Week Plan","plan-import":"12-Week Plan · Import file",docs:"PAM Documentation","docs-import":"PAM Documentation · Import file","reports-plan":"Reports · 12-Week Plan","reports-docs":"Reports · PAM Documentation",settings:"Settings"};
-const ctxOf=v=>v==="dashboard"?"both":(/^docs|reports-docs/.test(v)?"docs":"plan");
+const TITLES={dashboard:"Business Performance Overview",plan:"12-Week Plan","plan-import":"12-Week Plan · Import file",docs:"PAM Documentation","docs-import":"PAM Documentation · Import file","reports-plan":"Reports · 12-Week Plan","reports-docs":"Reports · PAM Documentation",bsc:"BSC · Balanced Scorecard",settings:"Settings"};
+const ctxOf=v=>v==="dashboard"?"both":v==="bsc"?"bsc":(/^docs|reports-docs/.test(v)?"docs":"plan");
 const groupOf=v=>{for(const x of NAV){if(x&&x.kids&&x.kids.some(k=>k[0]===v))return x.g}return null};
 function navHtml(v){return NAV.map(x=>{if(!x)return "<hr>";if(!x.kids)return `<a class="nav ${x.k===v?"on":""}" href="#${x.k}">${ic(x.i,19)}${t(x.l)}</a>`;
   const open=UI.nav[x.g]!=null?UI.nav[x.g]:groupOf(v)===x.g;const inside=groupOf(v)===x.g;
@@ -3831,6 +3931,7 @@ function pickersHtml(v){const cx=ctxOf(v),F=UI.docF;
   const sta=`<label class="pick">${ic("filter")}<select id="pickSta" aria-label="${t("Status")}"><option value="">${t("All statuses")}</option>${["Updated","Outdated"].map(s=>`<option value="${s}" ${F.status===s?"selected":""}>${t(s)}</option>`).join("")}</select></label>`;
   if(cx==="plan")return cyc+spr+`<span class="pick ltr">${esc(rangeTxt())}</span>`;
   if(cx==="docs")return sec+sta;
+  if(cx==="bsc")return "";
   return `<div class="pgrp"><small>${t("12-Week Plan")}</small>${cyc}${spr}</div><div class="pgrp"><small>${t("PAM Documentation")}</small>${sec}</div>`}
 
 function render(){
@@ -3849,7 +3950,7 @@ function render(){
    <div class="banner ${big?"":"sm"}">
     <button class="ibtn menu-btn" id="menuBtn" aria-label="Menu">${ic("menu",20)}</button>
     <div style="min-width:0">${big?`<div class="hi">${t(greet())}, ${esc(nameOf(Store.user.email))}</div>`:""}<h1>${TITLES[v].split(" · ").map(x=>t(x)).join(" · ")}</h1>
-     ${big?"":`<div class="meta">${ctxOf(v)==="docs"?`${docList().length} ${t("of")} ${S.docs.length} ${t("documents")}${UI.docF.section?" · "+esc(UI.docF.section):""}`:`${esc(C().name)} &nbsp;|&nbsp; ${`${t("Sprint")} ${n} · <span class="ltr">${esc(shortPeriod(sp))}</span>`}`}</div>`}</div>
+     ${big?"":`<div class="meta">${ctxOf(v)==="bsc"?bscMeta():ctxOf(v)==="docs"?`${docList().length} ${t("of")} ${S.docs.length} ${t("documents")}${UI.docF.section?" · "+esc(UI.docF.section):""}`:`${esc(C().name)} &nbsp;|&nbsp; ${`${t("Sprint")} ${n} · <span class="ltr">${esc(shortPeriod(sp))}</span>`}`}</div>`}</div>
     <div class="right"><div class="icons">
       <button class="ibtn lang" id="langBtn" title="${lang==="en"?"العربية":"English"}">${ic("globe",17)}${lang==="en"?"عربي":"EN"}</button>
       <button class="ibtn" id="bellBtn" title="${t("Needs attention")}">${ic("bell",19)}${alerts().length?"<em></em>":""}</button>
@@ -3857,7 +3958,7 @@ function render(){
       <span class="avatar" title="${esc(Store.user.email)}">${esc(initials)}</span></div>
       <div class="picks">${pickersHtml(v)}</div></div>
    </div>
-   <div class="content" id="view">${!isLatest()&&ctxOf(v)!=="docs"?`<div class="note warn" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${t("You are viewing an earlier cycle:")} <b>${esc(C().name)}</b><span class="sp" style="flex:1"></span><button class="btn sm" id="toLatest">${t("Back to")} ${esc(latestCycle().name)}</button></div>`:""}${VIEWS[v]()}</div>
+   <div class="content" id="view">${!isLatest()&&(ctxOf(v)==="plan"||ctxOf(v)==="both")?`<div class="note warn" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${t("You are viewing an earlier cycle:")} <b>${esc(C().name)}</b><span class="sp" style="flex:1"></span><button class="btn sm" id="toLatest">${t("Back to")} ${esc(latestCycle().name)}</button></div>`:""}${VIEWS[v]()}</div>
   </div>${tabbarHtml(v)}</div>`;
   bindShell();BIND[v]&&BIND[v]();
 }
@@ -3870,11 +3971,11 @@ function tabbarHtml(v){const grp=groupOf(v);
    ${tab("docs","docs","DOC",grp==="docs"||v==="docs",'data-go="docs"')}
    <button class="tb home ${v==="dashboard"?"on":""}" data-go="dashboard" aria-label="${t("Dashboard")}"><i>${ic("home",26)}</i></button>
    ${tab("plan","cal","12W",grp==="plan"||v==="plan",'data-go="plan"')}
-   ${tab("more","menu",t("More"),false,'data-sheet="more"')}
+   ${tab("more","menu",t("More"),v==="bsc",'data-sheet="more"')}
   </nav>${sheet}`}
 function sheetHtml(k){const it=(go,icon,label,extra)=>`<button class="sh-it" ${go?`data-go="${go}"`:""} ${extra||""}>${ic(icon,20)}<span>${label}</span></button>`;
   const body=k==="reports"?it("reports-plan","cal",t("12-Week Plan"))+it("reports-docs","docs",t("PAM Documentation"))
-   :it("plan-import","up",t("12-Week Plan")+" · "+t("Import file"))+it("docs-import","up",t("PAM Documentation")+" · "+t("Import file"))+it("settings","set",t("Settings"))+it("","globe",lang==="en"?"العربية":"English",'data-lang="1"')+it("","out",t("Sign out"),'data-signout="1"');
+   :it("bsc","target","BSC")+it("plan-import","up",t("12-Week Plan")+" · "+t("Import file"))+it("docs-import","up",t("PAM Documentation")+" · "+t("Import file"))+it("settings","set",t("Settings"))+it("","globe",lang==="en"?"العربية":"English",'data-lang="1"')+it("","out",t("Sign out"),'data-signout="1"');
   return `<div class="sheet-bg" id="sheetBg"><div class="sheet" role="dialog" aria-label="${k==="reports"?t("Reports"):t("More")}"><div class="sh-grip"></div><b class="sh-t">${k==="reports"?t("Reports"):t("More")}</b>${body}</div></div>`}
 function bindTabbar(){
   document.querySelectorAll(".tabbar [data-go],.sheet [data-go]").forEach(b=>b.onclick=()=>{UI.sheet=null;if(location.hash==="#"+b.dataset.go)render();else location.hash=b.dataset.go});
@@ -3883,6 +3984,7 @@ function bindTabbar(){
   const lg=document.querySelector(".sheet [data-lang]");if(lg)lg.onclick=()=>{UI.sheet=null;$("#langBtn").click()};
   const so=document.querySelector(".sheet [data-signout]");if(so)so.onclick=()=>{UI.sheet=null;$("#outBtn").click()};
 }
+function bscMeta(){const a=S.bsc.tasks,c=s=>a.filter(k=>k.status===s).length;return `${a.length} ${t("tasks")} · ${c("Ongoing")} ${t("Ongoing")} · ${c("Completed")} ${t("Completed")}`}
 function greet(){const h=new Date().getHours();return h<12?"Good Morning":(h<17?"Good Afternoon":"Good Evening")}
 function nameOf(e){const n=(e||"").split("@")[0].replace(/[._]/g," ");return n.replace(/\b\w/g,c=>c.toUpperCase())}
 function fmtDate(iso){const d=new Date(iso+"T00:00:00");return d.toLocaleDateString("en-GB",{day:"numeric",month:"short"})}
@@ -4171,6 +4273,86 @@ async function exportDocsXlsx(list){
   zip.file("xl/workbook.xml",wbNew);
   const blob=await zip.generateAsync({type:"blob",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
   download(blob,`PAM Documents ${today()}.xlsx`);
+}
+
+/* ================= BSC ================= */
+// S.bsc.tasks[] = {id,no,title,subtitle,status,progress(0-100|null),updates:[{id,text,date,by}]}
+const BSC_ST=["Not started","Ongoing","On hold","Completed"];
+const BSC_CLS={"Not started":"gray","Ongoing":"ok","On hold":"warn","Completed":"done"};
+const bscTasks=()=>S.bsc.tasks.slice().sort((a,b)=>(a.no||0)-(b.no||0));
+const bscNo=n=>String(n||0).padStart(2,"0");
+const bscPct=v=>v==null||v===""||isNaN(v)?null:Math.max(0,Math.min(100,Math.round(+v)));
+function bscList(){const F=UI.bscF,q=F.q.trim().toLowerCase();
+  return bscTasks().filter(k=>(!F.status||k.status===F.status)&&(!q||[k.title,k.subtitle].concat(k.updates.map(u=>u.text)).join(" ").toLowerCase().includes(q)))}
+function bscAvg(arr){const v=arr.map(k=>k.progress).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
+VIEWS.bsc=()=>{
+  const all=S.bsc.tasks,F=UI.bscF,list=bscList();
+  const cnt=s=>all.filter(k=>k.status===s).length;
+  const tile=(s,label,val,sub)=>`<button class="${F.status===s?"on":""}" data-bst="${esc(s)}"><small>${label}</small><b class="num">${val}</b><small>${sub}</small></button>`;
+  const avg=bscAvg(all);
+  const tiles=`<div class="secsum bsc-sum">${tile("",t("All tasks"),all.length,`${t("Average progress")} <b class="ltr">${avg==null?"—":Math.round(avg)+"%"}</b>`)}${BSC_ST.filter(s=>s==="Ongoing"||s==="Completed"||cnt(s)).map(s=>tile(s,t(s),cnt(s),`<span class="bsc-dot ${BSC_CLS[s]}"></span>${all.length?Math.round(cnt(s)/all.length*100):0}% ${t("of tasks")}`)).join("")}</div>`;
+  const card=k=>{const cls=BSC_CLS[k.status]||"gray",p=k.progress;
+    const warn=k.status==="Completed"&&p!=null&&p<100?`<div class="bsc-hint">${t("Marked completed but progress is")} <b class="ltr">${p}%</b><button class="lnk" data-b100="${k.id}">${t("Set to 100%")}</button></div>`
+      :(p===100&&k.status!=="Completed"?`<div class="bsc-hint">${t("Progress is 100%")}<button class="lnk" data-bdone="${k.id}">${t("Mark completed")}</button></div>`:"");
+    return `<article class="card bsc-card ${cls}">
+    <header><span class="bsc-no num">${bscNo(k.no)}</span><h4 dir="auto">${esc(k.title)}</h4><span class="st ${cls}">${t(k.status)}</span><button class="btn sm ico" data-bed="${k.id}" title="${t("Edit task")}" aria-label="${t("Edit task")}">${ic("edit",15)}</button></header>
+    ${k.subtitle?`<p class="bsc-sub" dir="auto">${esc(k.subtitle)}</p>`:""}
+    <div class="bsc-prog"><span class="bar"><i style="width:${p||0}%"></i></span></div>
+    <div class="bsc-meta"><b class="num ltr">${p==null?"—":p+"%"}</b><span>${k.updates.length} ${k.updates.length===1?t("update"):t("updates")}</span></div>${warn}
+    <ul class="bsc-upd">${k.updates.map(u=>`<li><span class="tx" dir="auto">${esc(u.text)}</span>${u.date?`<small class="ltr">${esc(fmtDate(u.date))}</small>`:""}<span class="acts"><button data-ued="${k.id}|${u.id}" title="${t("Edit")}" aria-label="${t("Edit")}">${ic("edit",13)}</button><button data-udel="${k.id}|${u.id}" title="${t("Delete")}" aria-label="${t("Delete")}">×</button></span></li>`).join("")}</ul>
+    <form class="bsc-add" data-badd="${k.id}"><input class="in" placeholder="${t("Add an update…")}" aria-label="${t("Add an update…")}"><button class="btn sm" type="submit" aria-label="${t("Add update")}">${ic("plus",14)}</button></form>
+  </article>`};
+  return `${tiles}
+  <div class="card bsc-bar"><div class="toolbar"><label class="filt">${ic("search",15)}<input id="bQ" value="${esc(F.q)}" placeholder="${t("Search tasks and updates…")}"></label>
+    ${F.status||F.q?`<button class="btn sm" id="bClear">${t("Clear filters")}</button>`:""}<span class="sp"></span><span class="bsc-count">${t("Showing")} ${list.length} ${t("of")} ${all.length}</span>
+    <button class="btn" id="bXls">${t("Export Excel")}</button><button class="btn pri" id="bAdd">${ic("plus",16)} ${t("Add task")}</button></div></div>
+  <div class="bsc-grid">${list.map(card).join("")||`<div class="card empty" style="grid-column:1/-1">${all.length?t("No tasks match the filters."):t("No BSC tasks yet. Add the first one.")}</div>`}</div>`;
+};
+BIND.bsc=()=>{
+  const find=id=>S.bsc.tasks.find(k=>k.id===id);
+  document.querySelectorAll("[data-bst]").forEach(b=>b.onclick=()=>{UI.bscF.status=UI.bscF.status===b.dataset.bst?"":b.dataset.bst;render()});
+  let qt;$("#bQ").oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{UI.bscF.q=e.target.value;render();const i=$("#bQ");i.focus();i.setSelectionRange(i.value.length,i.value.length)},300)};
+  const c=$("#bClear");if(c)c.onclick=()=>{UI.bscF={status:"",q:""};render()};
+  $("#bAdd").onclick=()=>editBsc(null);
+  $("#bXls").onclick=()=>exportBscXlsx();
+  document.querySelectorAll("[data-bed]").forEach(b=>b.onclick=()=>editBsc(b.dataset.bed));
+  document.querySelectorAll("[data-b100]").forEach(b=>b.onclick=()=>{const k=find(b.dataset.b100);k.progress=100;log(`BSC ${bscNo(k.no)} ${k.title}: ${t("progress")} 100%`,"ok");persist();render()});
+  document.querySelectorAll("[data-bdone]").forEach(b=>b.onclick=()=>{const k=find(b.dataset.bdone);k.status="Completed";log(`BSC ${bscNo(k.no)} ${k.title}: ${t("Completed")}`,"ok");persist();render()});
+  document.querySelectorAll("[data-badd]").forEach(f=>f.onsubmit=e=>{e.preventDefault();const tx=f.querySelector("input").value.trim();if(!tx)return;const k=find(f.dataset.badd);
+    k.updates.push({id:"u"+Date.now(),text:tx,date:today(),by:Store.user&&Store.user.email||""});log(`BSC ${bscNo(k.no)} ${k.title}: ${t("update")} "${tx}"`);persist();render()});
+  document.querySelectorAll("[data-ued]").forEach(b=>b.onclick=()=>{const [kid,uid]=b.dataset.ued.split("|"),k=find(kid),u=k.updates.find(x=>x.id===uid);
+    modal(t("Edit update"),`<div class="field"><label for="u_tx">${t("Update")}</label><textarea class="in" id="u_tx" rows="3">${esc(u.text)}</textarea></div><div class="field"><label for="u_dt">${t("Date")}</label><input class="in ltr" type="date" id="u_dt" value="${esc(u.date||"")}"></div>`,()=>{
+      const tx=$("#u_tx").value.trim();if(!tx){toast(t("Write the update first."));return false}u.text=tx;u.date=$("#u_dt").value||"";log(`BSC ${bscNo(k.no)} ${k.title}: ${t("update edited")}`);persist();render();return true})});
+  document.querySelectorAll("[data-udel]").forEach(b=>b.onclick=()=>{const [kid,uid]=b.dataset.udel.split("|"),k=find(kid),u=k.updates.find(x=>x.id===uid);
+    confirmBox(t("Delete this update?")+` "${u.text}"`,()=>{k.updates=k.updates.filter(x=>x!==u);log(`BSC ${bscNo(k.no)} ${k.title}: ${t("update deleted")}`,"warn");persist();render()})});
+};
+function editBsc(id){
+  const k=id?S.bsc.tasks.find(x=>x.id===id):{id:"b"+Date.now(),no:S.bsc.tasks.reduce((m,x)=>Math.max(m,x.no||0),0)+1,title:"",subtitle:"",status:"Ongoing",progress:0,updates:[]};
+  const ups=k.updates.map(u=>`<div class="bsc-eu" data-uid="${u.id}"><input class="in" value="${esc(u.text)}" aria-label="${t("Update")}"><input class="in ltr" type="date" value="${esc(u.date||"")}" aria-label="${t("Date")}"><button type="button" class="btn sm danger" data-rm title="${t("Delete")}">×</button></div>`).join("");
+  const body=`<div class="grid" style="grid-template-columns:90px 1fr;gap:12px"><div class="field"><label for="b_no">${t("No.")}</label><input class="in num" id="b_no" type="number" min="1" value="${esc(k.no)}"></div>
+    <div class="field"><label for="b_title">${t("Task title")}</label><input class="in" id="b_title" value="${esc(k.title)}"></div></div>
+   <div class="field"><label for="b_sub">${t("Description")}</label><input class="in" id="b_sub" value="${esc(k.subtitle||"")}" placeholder="${t("e.g. Monitor closure of 7 findings")}"></div>
+   <div class="grid" style="grid-template-columns:1fr 1fr;gap:12px"><div class="field"><label for="b_st">${t("Status")}</label><select class="in" id="b_st">${BSC_ST.map(s=>`<option value="${s}" ${k.status===s?"selected":""}>${t(s)}</option>`).join("")}</select></div>
+    <div class="field"><label for="b_p">${t("Progress (%)")}</label><div class="bsc-pin"><input type="range" id="b_pr" min="0" max="100" step="1" value="${k.progress==null?0:k.progress}" aria-label="${t("Progress (%)")}"><input class="in num" id="b_p" type="number" min="0" max="100" value="${k.progress==null?"":k.progress}" placeholder="—"></div></div></div>
+   <div class="field"><label>${t("Updates")}</label><div id="b_ups" class="bsc-eus">${ups}</div><button type="button" class="btn sm" id="b_addu" style="justify-self:start">${ic("plus",14)} ${t("Add update")}</button></div>
+   ${id?`<button class="btn danger" id="bDel" type="button">${t("Delete task")}</button>`:""}`;
+  modal(id?t("Edit task"):t("Add task"),body,()=>{
+    const title=$("#b_title").value.trim();if(!title){toast(t("Enter a task title."));return false}
+    const ups=[...document.querySelectorAll("#b_ups .bsc-eu")].map(r=>{const ins=r.querySelectorAll("input"),old=k.updates.find(u=>u.id===r.dataset.uid)||{};return {id:r.dataset.uid,text:ins[0].value.trim(),date:ins[1].value||"",by:old.by||(Store.user&&Store.user.email)||""}}).filter(u=>u.text);
+    Object.assign(k,{no:+$("#b_no").value||k.no,title,subtitle:$("#b_sub").value.trim(),status:$("#b_st").value,progress:bscPct($("#b_p").value),updates:ups});
+    if(!id)S.bsc.tasks.push(k);log(`${id?t("BSC task edited"):t("BSC task added")}: ${bscNo(k.no)} ${k.title}`);persist();render();return true});
+  const pr=$("#b_pr"),pn=$("#b_p"),st=$("#b_st");
+  pr.oninput=()=>{pn.value=pr.value};pn.oninput=()=>{const v=bscPct(pn.value);if(v!=null)pr.value=v};
+  st.onchange=()=>{if(st.value==="Completed"){pn.value=100;pr.value=100}};
+  const wire=r=>{r.querySelector("[data-rm]").onclick=()=>r.remove()};document.querySelectorAll("#b_ups .bsc-eu").forEach(wire);
+  $("#b_addu").onclick=()=>{const d=document.createElement("div");d.className="bsc-eu";d.dataset.uid="u"+Date.now()+Math.floor(Math.random()*1e3);
+    d.innerHTML=`<input class="in" aria-label="${t("Update")}" placeholder="${t("Write the update…")}"><input class="in ltr" type="date" value="${today()}" aria-label="${t("Date")}"><button type="button" class="btn sm danger" data-rm title="${t("Delete")}">×</button>`;$("#b_ups").appendChild(d);wire(d);d.querySelector("input").focus()};
+  const del=$("#bDel");if(del)del.onclick=()=>{closeModal();confirmBox(t("Delete this BSC task and all its updates?"),()=>{S.bsc.tasks=S.bsc.tasks.filter(x=>x.id!==id);log(`${t("BSC task deleted")}: ${bscNo(k.no)} ${k.title}`,"warn");persist();render()})};
+}
+function exportBscXlsx(){
+  const rows=[["No.","Task","Description","Status","Progress (%)","Updates"]].concat(bscList().map(k=>[k.no,k.title,k.subtitle||"",k.status,k.progress==null?"":k.progress,k.updates.map(u=>"• "+u.text+(u.date?" ("+u.date+")":"")).join("\n")]));
+  const ws=XLSX.utils.aoa_to_sheet(rows);ws["!cols"]=[{wch:6},{wch:34},{wch:34},{wch:13},{wch:13},{wch:60}];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"BSC");XLSX.writeFile(wb,`BSC Tasks ${today()}.xlsx`);
 }
 
 /* ================= reports ================= */
