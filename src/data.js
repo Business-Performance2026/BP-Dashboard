@@ -3025,3 +3025,16 @@ window.SEED_BSC = [
 {"id":"b6","no":6,"title":"Water Quality Plan","subtitle":"10 action items","status":"Ongoing","progress":50,"updates":[{"id":"u6a","text":"5 completed"},{"id":"u6b","text":"1 due"},{"id":"u6c","text":"4 not due"}]},
 {"id":"b7","no":7,"title":"Quarterly Management Report","subtitle":"Executive review","status":"Completed","progress":50,"updates":[{"id":"u7a","text":"Q2 submitted"}]}
 ];
+
+/* KPIs & Initiatives seed (from the KPIs screenshot, 1 Dec 2026). Progress null = no % given. */
+window.SEED_KPI = [
+{"id":"k1","no":1,"title":"Trainings In-house","type":"KPI","subtitle":"70% based on last report","status":"Ongoing","progress":70,"note":"updated up to Q2","tasks":[]},
+{"id":"k2","no":2,"title":"TDP Training Plan","type":"Initiative","subtitle":"On going (First stage)","status":"Ongoing","progress":null,"note":"Under progress","tasks":[]},
+{"id":"k3","no":3,"title":"Trainings Overseas","type":"KPI","subtitle":"40% based on last report","status":"Ongoing","progress":40,"note":"KPI updated Q2","tasks":[]},
+{"id":"k4","no":4,"title":"Overseas Training Opportunities","type":"Initiative","subtitle":"Building relations","status":"Ongoing","progress":null,"note":"Under progress","tasks":[]},
+{"id":"k5","no":5,"title":"Events Report","type":"KPI","subtitle":"Updated Q2","status":"Ongoing","progress":null,"note":"","tasks":[]},
+{"id":"k6","no":6,"title":"IMS Quality Audit","type":"KPI","subtitle":"Uploaded 27 July","status":"Ongoing","progress":null,"note":"Deadline 31 Dec 2026","due":"2026-12-31","tasks":[]},
+{"id":"k7","no":7,"title":"Culture Survey","type":"KPI","subtitle":"100% closed","status":"Completed","progress":100,"note":"Sent to Talent","tasks":[]},
+{"id":"k8","no":8,"title":"Internal Culture Survey","type":"Initiative","subtitle":"60%","status":"Ongoing","progress":60,"note":"Under progress","tasks":[]},
+{"id":"k9","no":9,"title":"Manual of Authority","type":"Initiative","subtitle":"Done approved","status":"Completed","progress":null,"note":"Version 2","tasks":[]}
+];
