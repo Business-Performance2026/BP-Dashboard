@@ -368,18 +368,29 @@ function dashParts(){
   return {n,cur,tg,diff,st,onTrack,sp,upd,tot,DS,cnt,k,cyc,chev,docd,ptab,dtype,dsec,cum,docCum};
 }
 /* ---- section overviews (what the old dashboard showed, split by section) ---- */
-VIEWS["plan-overview"]=()=>{const P=dashParts(),k=P.k;
+VIEWS["plan-overview"]=()=>{const P=dashParts(),k=P.k,n=P.n,sp=sprints(),c=C(),col=XC.plan;
+  const card=(title,aside,body)=>`<div class="card xcard" style="--c1:${col[0]};--c2:${col[1]}"><h3><span class="xdot"></span>${title}${aside?`<span class="aside">${aside}</span>`:""}</h3>${body}</div>`;
+  const gz=card(t("Overall Progress"),`${t("Sprint")} ${n}`,gauge(P.cur,col[0],col[1],t("Overall Progress"))+`<div class="xg-s">${t("target")} <b class="ltr">${fmt(P.tg)}</b> · <b class="ltr" style="color:${P.diff>=-0.05?"#24903A":"#D23B2E"}">${P.diff>=-0.05?"▲":"▼"} ${Math.abs(P.diff).toFixed(1)}</b> ${t("pts vs. target")}</div>`);
+  const spr=card(t("progress by sprint"),`– – ${t("target")}`,bars3d(sp.map(s=>({x:"S"+s.n,v:sprintHasData(s.n)?cycleAvg(s.n):null,c:s.n===n?col[1]:col[0],txt:sprintHasData(s.n)?Math.round(cycleAvg(s.n))+"%":"—"})),{target:sp.map(s=>target(s.n)),h:240}));
+  const pts=[[0,0]].concat(sp.filter(s=>sprintHasData(s.n)&&s.n<=n).map(s=>[s.n,cycleAvg(s.n)])),plan=[[0,0]].concat(sp.map(s=>[s.n,target(s.n)]));
+  const crv=card(t("12-Week Plan – Cumulative Progress"),`– – ${t("planned")}`,curve([{pts:plan,c:"#9AA6BA",dash:true},{pts,c:col[0],fill:true}],["Start"].concat(sp.map(s=>"S"+s.n)),{h:250}));
+  const G=c.goals.slice().sort((a,b)=>a.no-b.no);
+  const pb=card(t("Progress by project"),`${t("Sprint")} ${n}`,bars3d(G.map(g=>{const v=goalAvg(g,n),s2=status(v,n);return {x:String(g.no),v,c:SCOL[s2],txt:v==null?"—":Math.round(v)+"%",tip:`${g.no}. ${g.title}`}}),{h:250,bw:30})+legend([[t("Completed"),SCOL.done],[t("On Track"),SCOL.ok],[t("At Risk"),SCOL.warn],[t("Delayed"),SCOL.bad]]));
   return `<div class="grid g4">${k("target",t("Overall Progress"),fmt(P.cur),`${P.diff>=-0.05?"▲":"▼"} ${Math.abs(P.diff).toFixed(1)} ${t("pts vs. target")} ${fmt(P.tg)}`,P.diff>=-0.05?"up":"down")}
-   ${k("layers",t("Projects"),C().goals.length,`${P.onTrack} ${t("On Track")} | ${P.st.bad} ${t("Delayed")} | ${P.st.warn} ${t("At Risk")}`)}
+   ${k("layers",t("Projects"),c.goals.length,`${P.onTrack} ${t("On Track")} | ${P.st.bad} ${t("Delayed")} | ${P.st.warn} ${t("At Risk")}`)}
    ${k("shield",t("Completed tasks"),P.cnt.done,`${P.cnt.prog} ${t("In progress")} | ${P.cnt.ns} ${t("Not started")}`)}
-   ${k("cal",t("Next Submission"),`<span style="font-size:24px">${esc(P.sp.deadline.replace(/ \d{4}$/,""))}</span>`,`${t("Sprint")} ${P.n} ${t("report")} · CEO ${esc(P.sp.ceo)}`)}</div>
-   <div class="grid g2o">${P.cyc}${P.chev}</div><div class="grid g2o">${P.ptab}${P.cum}</div>`};
-VIEWS["docs-overview"]=()=>{const P=dashParts(),k=P.k,pc=P.tot?Math.round(P.upd/P.tot*100):0;
-  return `<div class="grid g4">${k("docs",P.DS?esc(P.DS):t("PAM Documents"),P.tot,`${t("Documents in the register")}`)}
+   ${k("cal",t("Next Submission"),`<span style="font-size:24px">${esc(P.sp.deadline.replace(/ \d{4}$/,""))}</span>`,`${t("Sprint")} ${n} ${t("report")} · CEO ${esc(P.sp.ceo)}`)}</div>
+   <div class="grid g3e">${gz}${P.cyc}${spr}</div><div class="ov-full">${P.chev}</div><div class="grid g2e">${crv}${pb}</div><div class="ov-full">${P.ptab}</div>`};
+VIEWS["docs-overview"]=()=>{const P=dashParts(),k=P.k,pc=P.tot?Math.round(P.upd/P.tot*100):0,col=XC.docs,docs=P.DS?S.docs.filter(d=>d.section===P.DS):S.docs;
+  const card=(title,aside,body)=>`<div class="card xcard" style="--c1:${col[0]};--c2:${col[1]}"><h3><span class="xdot"></span>${title}${aside?`<span class="aside">${aside}</span>`:""}</h3>${body}</div>`;
+  const gz=card(t("Updated"),P.DS?esc(P.DS):t("All sections"),gauge(P.tot?P.upd/P.tot*100:0,"#3CAE62","#24903A",t("Updated"))+`<div class="xg-s"><b>${P.upd}</b> / ${P.tot} ${t("documents updated")}</div>`);
+  const secs=sections(),mx=Math.max(4,Math.ceil(Math.max(1,...secs.map(s=>S.docs.filter(d=>d.section===s).length))/4)*4);
+  const pam=card(t("by section"),t("updated / total"),bars3d(secs.map(s=>{const a=S.docs.filter(d=>d.section===s),u=a.filter(d=>d.status==="Updated").length;return {x:s,segs:[{v:u,c:"#2E9E44"},{v:a.length-u,c:col[0]}],txt:`${u}/${a.length}`}}),{max:mx,unit:"",h:250,rot:true})+legend([[t("Updated"),"#2E9E44"],[t("Outdated"),col[0]]]));
+  return `<div class="grid g4">${k("docs",P.DS?esc(P.DS):t("PAM Documents"),P.tot,`${S.docs.length} ${t("documents")}`)}
    ${k("shield",t("Updated"),P.upd,`${pc}% ${t("of documents")}`,"up")}
    ${k("bell",t("Outdated"),P.tot-P.upd,`${100-pc}% ${t("of documents")}`,P.tot-P.upd?"down":"")}
    ${k("layers",t("Sections"),sections().length,`${S.docs.length} ${t("documents")}`)}</div>
-   <div class="grid g3a">${P.docd}${P.dtype}${P.dsec}</div><div style="margin-top:16px">${P.docCum}</div>`};
+   <div class="grid g3e">${gz}${P.docd}${pam}</div><div class="grid g2e">${P.dtype}${P.docCum}</div>`};
 BIND["plan-overview"]=()=>_bindDash();BIND["docs-overview"]=()=>_bindDash();
 BIND.dashboard=()=>{
   document.querySelectorAll("[data-sp]").forEach(b=>b.onclick=()=>{UI.sprint=+b.dataset.sp;render()});
@@ -388,49 +399,102 @@ BIND.dashboard=()=>{
   document.querySelectorAll("[data-dsec]").forEach(b=>b.onclick=()=>{UI.docF={section:b.dataset.dsec,type:"",focal:"",status:"",q:""};location.hash="docs"});
 };
 
-/* ---- executive dashboard: one summary per section for the GM and CEO ---- */
+/* ---- infographic charts (SVG): 3D columns, smooth curves, gauges ---- */
 const XC={plan:["#2F80ED","#1B4FB5"],docs:["#F2A93B","#C26D0C"],bsc:["#8B5CF6","#5A2DB6"],kpi:["#14B8A6","#0B776B"]};
-function ring(p,size,stroke){const r=(size-stroke)/2,c=2*Math.PI*r,v=p==null?0:Math.max(0,Math.min(100,p));
-  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="${stroke}"/>${v>0?`<circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="#fff" stroke-width="${stroke}" stroke-linecap="round" stroke-dasharray="${c*v/100} ${c}" transform="rotate(-90 ${size/2} ${size/2})"/>`:""}</svg>`}
+let _gid=0;
+function shade(hex,p){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=x=>Math.round(p<0?x*(1+p):x+(255-x)*p);return "#"+[f(r),f(g),f(b)].map(x=>Math.max(0,Math.min(255,x)).toString(16).padStart(2,"0")).join("")}
+// items: [{x:"label", segs:[{v,c}] } or {x, v, c, txt}]; opts: {max,h,unit,target:[values per item],tip}
+function bars3d(items,o={}){
+  const W=o.w||560,H=o.h||250,L=40,R=14,T=26,B=o.rot?58:34,max=o.max||100,cw=W-L-R,chh=H-T-B,n=Math.max(1,items.length),slot=cw/n,bw=Math.min(o.bw||44,slot*.56),d=Math.min(14,bw*.32),dy=d*.6;
+  const y=v=>T+chh-(Math.max(0,Math.min(max,v))/max)*chh;let g=`<defs>`;const uid="g"+(++_gid);
+  g+=`</defs>`;
+  [0,25,50,75,100].map(p=>p*max/100).forEach(v=>{g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#E8ECF2"/><text x="${L-8}" y="${y(v)+4}" font-size="10.5" fill="#56627A" text-anchor="end">${Math.round(v)}${o.unit==null?"%":o.unit}</text>`});
+  g+=`<polygon points="${L},${y(0)} ${L+d},${y(0)-dy} ${W-R+0},${y(0)-dy} ${W-R-d},${y(0)}" fill="#E9EDF3"/>`;
+  items.forEach((it,i)=>{const x0=L+i*slot+(slot-bw-d)/2;let base=y(0);const segs=it.segs||[{v:it.v==null?0:it.v,c:it.c}];let acc=0;
+    segs.forEach((s,j)=>{if(!s.v)return;const top=y(acc+s.v),bot=y(acc);acc+=s.v;const c=s.c,id=uid+"_"+i+"_"+j;
+      g+=`<linearGradient id="${id}" x1="0" x2="1"><stop offset="0" stop-color="${shade(c,.12)}"/><stop offset="1" stop-color="${shade(c,-.08)}"/></linearGradient>`;
+      g+=`<rect x="${x0}" y="${top}" width="${bw}" height="${Math.max(0,bot-top)}" fill="url(#${id})"/>`;
+      g+=`<polygon points="${x0+bw},${top} ${x0+bw+d},${top-dy} ${x0+bw+d},${bot-dy} ${x0+bw},${bot}" fill="${shade(c,-.3)}"/>`;
+      if(j===segs.length-1||acc>=segs.reduce((a,z)=>a+(z.v||0),0))g+=`<polygon points="${x0},${top} ${x0+d},${top-dy} ${x0+bw+d},${top-dy} ${x0+bw},${top}" fill="${shade(c,.35)}"/>`});
+    const tot=segs.reduce((a,z)=>a+(z.v||0),0);
+    if(!tot)g+=`<polygon points="${x0},${base} ${x0+d},${base-dy} ${x0+bw+d},${base-dy} ${x0+bw},${base}" fill="#D5DBE5"/>`;
+    if(o.target&&o.target[i]!=null){const ty=y(o.target[i]);g+=`<line x1="${x0-5}" x2="${x0+bw+d+5}" y1="${ty-dy/2}" y2="${ty-dy/2}" stroke="#01474D" stroke-width="2" stroke-dasharray="4 3"/>`}
+    g+=`<text x="${x0+(bw+d)/2}" y="${y(tot)-dy-7}" font-size="${n>10?9.5:12}" font-weight="700" fill="#01474D" text-anchor="middle">${esc(it.txt!=null?it.txt:(it.v==null&&!it.segs?"—":Math.round(tot)+(o.unit==null?"%":o.unit)))}</text>`;
+    const lx=x0+(bw+d)/2,ly=H-B+16;
+    g+=o.rot?`<text x="${lx}" y="${ly}" font-size="10.5" fill="#01474D" text-anchor="end" transform="rotate(-28 ${lx} ${ly})">${esc(it.x)}</text>`:`<text x="${lx}" y="${ly}" font-size="11" font-weight="600" fill="#01474D" text-anchor="middle">${esc(it.x)}</text>`;
+    if(it.tip)g+=`<rect x="${x0}" y="${T}" width="${bw+d}" height="${chh}" fill="transparent"><title>${esc(it.tip)}</title></rect>`});
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" style="direction:ltr;display:block">${g}</svg>`}
+function smoothPath(p){if(p.length<2)return "";let s=`M${p[0][0]},${p[0][1]}`;for(let i=0;i<p.length-1;i++){const p0=p[i-1]||p[i],p1=p[i],p2=p[i+1],p3=p[i+2]||p2;
+  s+=` C${p1[0]+(p2[0]-p0[0])/6},${p1[1]+(p2[1]-p0[1])/6} ${p2[0]-(p3[0]-p1[0])/6},${p2[1]-(p3[1]-p1[1])/6} ${p2[0]},${p2[1]}`}return s}
+// series: [{pts:[[x,v]],c,dash,fill,label}], xs: labels by x index (0..N)
+function curve(series,xs,o={}){const W=o.w||560,H=o.h||250,L=40,R=16,T=24,B=30,N=xs.length-1,cw=W-L-R,chh=H-T-B,x=i=>L+i*cw/Math.max(1,N),y=v=>T+chh-(v/100)*chh;let g="";const uid="c"+(++_gid);
+  [0,25,50,75,100].forEach(v=>{g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#E8ECF2"/><text x="${L-8}" y="${y(v)+4}" font-size="10.5" fill="#56627A" text-anchor="end">${v}%</text>`});
+  xs.forEach((l,i)=>{if(l)g+=`<text x="${x(i)}" y="${H-9}" font-size="10.5" fill="#01474D" text-anchor="${i===0?"start":i===N?"end":"middle"}">${esc(l)}</text>`});
+  series.forEach((s,k)=>{const P=s.pts.map(p=>[x(p[0]),y(p[1])]);if(P.length<2)return;const path=smoothPath(P);
+    if(s.fill)g+=`<linearGradient id="${uid}${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${s.c}" stop-opacity=".35"/><stop offset="1" stop-color="${s.c}" stop-opacity="0"/></linearGradient><path d="${path} L${P[P.length-1][0]},${y(0)} L${P[0][0]},${y(0)}Z" fill="url(#${uid}${k})"/>`;
+    g+=`<path d="${path}" fill="none" stroke="${s.c}" stroke-width="${s.dash?1.8:3}" ${s.dash?'stroke-dasharray="6 5"':""} stroke-linecap="round"/>`;
+    if(!s.dash){P.forEach(p=>{g+=`<circle cx="${p[0]}" cy="${p[1]}" r="4.2" fill="#fff" stroke="${s.c}" stroke-width="2.4"/>`});const lp=P[P.length-1],v=s.pts[s.pts.length-1][1];const bx=Math.min(lp[0]-27,W-R-54);
+      g+=`<rect x="${bx}" y="${Math.max(2,lp[1]-32)}" width="54" height="22" rx="6" fill="${s.c}"/><text x="${bx+27}" y="${Math.max(2,lp[1]-32)+15.5}" font-size="12.5" font-weight="700" fill="#fff" text-anchor="middle">${(Math.round(v*10)/10)}%</text>`}});
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" style="direction:ltr;display:block">${g}</svg>`}
+function gauge(p,c1,c2,label,sub){const W=220,H=138,cx=110,cy=118,r=88,sw=20,v=p==null?0:Math.max(0,Math.min(100,p)),uid="ga"+(++_gid);
+  const pt=a=>[cx+r*Math.cos(Math.PI*(1-a)),cy-r*Math.sin(Math.PI*(1-a))];const [x1,y1]=pt(0),[x2,y2]=pt(1),[xv,yv]=pt(v/100);
+  const ang=Math.PI*(1-v/100),nx=cx+(r-26)*Math.cos(ang),ny=cy-(r-26)*Math.sin(ang);
+  let ticks="";for(let i=0;i<=10;i++){const a=Math.PI*(1-i/10),o=r+sw/2+3,ii=r+sw/2+(i%5?7:11);ticks+=`<line x1="${cx+o*Math.cos(a)}" y1="${cy-o*Math.sin(a)}" x2="${cx+ii*Math.cos(a)}" y2="${cy-ii*Math.sin(a)}" stroke="#B8C2D1" stroke-width="${i%5?1:1.6}"/>`}
+  return `<svg viewBox="0 0 ${W} ${H+8}" width="100%" style="direction:ltr;display:block;max-width:260px;margin:0 auto" role="img" aria-label="${esc(label)} ${p==null?"—":Math.round(p)+"%"}"><defs><linearGradient id="${uid}" x1="0" x2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>
+   <path d="M${x1},${y1} A${r},${r} 0 0 1 ${x2},${y2}" fill="none" stroke="#EDF0F5" stroke-width="${sw}" stroke-linecap="round"/>
+   ${v>0?`<path d="M${x1},${y1} A${r},${r} 0 0 1 ${xv},${yv}" fill="none" stroke="url(#${uid})" stroke-width="${sw}" stroke-linecap="round"/>`:""}${ticks}
+   ${v>0?`<circle cx="${xv}" cy="${yv}" r="7" fill="#fff" stroke="${c2}" stroke-width="3"/>`:""}
+   <text x="${cx}" y="${cy-8}" font-size="30" font-weight="700" fill="#01474D" text-anchor="middle">${p==null?"—":(Math.round(p*10)/10)+"%"}</text>
+   <text x="${x1}" y="${cy+20}" font-size="10" fill="#8794A8" text-anchor="middle">0</text><text x="${x2}" y="${cy+20}" font-size="10" fill="#8794A8" text-anchor="middle">100</text></svg>`}
+function legend(parts){return `<div class="xleg">${parts.map(p=>`<span><i style="background:${p[1]}"></i>${esc(p[0])}${p[2]!=null?` <b class="num">${p[2]}</b>`:""}</span>`).join("")}</div>`}
+function numLegend(items){return `<ol class="nleg">${items.map(x=>`<li><b>${esc(x.n)}</b><span dir="auto">${esc(x.t)}</span></li>`).join("")}</ol>`}
+const BSC_STATUSES=["Completed","Ongoing","On hold","Not started"];
+const ST_COL={"Completed":"#2E9E44","On hold":"#E8821E","Not started":"#9AA6BA"};
 const xAvg=a=>{const v=a.map(g=>g.progress).filter(x=>x!=null);return v.length?v.reduce((x,y)=>x+y,0)/v.length:null};
+// status donut + 3D bars for a BSC/KPI list (used by the dashboard and the section overviews)
+function trCharts(arr,key,o={}){const col=XC[key][0],cnt=s=>arr.filter(g=>g.status===s).length,sorted=arr.slice().sort((a,b)=>(a.no||0)-(b.no||0));
+  const segs=BSC_STATUSES.map(s=>[ST_COL[s]||col,cnt(s)]);
+  const donutCard=`<div class="donutrow">${donut(segs,xPct(xAvg(arr)),t("Average"))}<div class="lg">${BSC_STATUSES.map(s=>`<div><i style="background:${ST_COL[s]||col}"></i>${t(s)}<b class="num">${cnt(s)}</b></div>`).join("")}${o.types?o.types.map(ty=>`<div><i style="background:#fff;border:2px solid ${col}"></i>${t(ty+"s")}<b class="num">${arr.filter(g=>g.type===ty).length}</b></div>`).join(""):""}</div></div>`;
+  const bars=bars3d(sorted.map(g=>({x:String(g.no).padStart(2,"0"),v:g.progress,c:ST_COL[g.status]&&g.status!=="Not started"?ST_COL[g.status]:(o.types&&g.type===o.types[1]?shade(col,-.25):col),tip:`${g.no}. ${g.title}`})),{h:o.h||250});
+  return {donutCard,bars,leg:numLegend(sorted.map(g=>({n:String(g.no).padStart(2,"0"),t:g.title+(g.type?` (${t(g.type)})`:"")})))}}
 const xPct=v=>v==null?"—":Math.round(v)+"%";
-function xBars(items,col){return `<div class="xbars">${items.map(x=>`<div class="xb ${x.href?"click":""}" ${x.href?`data-href="${x.href}"`:""}><span class="xl" dir="auto" title="${esc(x.label)}">${esc(x.label)}</span><span class="xt"><i style="width:${x.v==null?0:Math.min(100,x.v)}%;background:${x.c||col}"></i></span><b class="num ltr">${x.txt!=null?x.txt:xPct(x.v)}</b></div>`).join("")}</div>`}
-function xStack(parts){const tot=parts.reduce((a,p)=>a+p[1],0)||1;return `<div class="xstack">${parts.filter(p=>p[1]).map(p=>`<i style="width:${p[1]/tot*100}%;background:${p[2]}" title="${esc(p[0])}: ${p[1]}"></i>`).join("")}</div><div class="xleg">${parts.map(p=>`<span><i style="background:${p[2]}"></i>${esc(p[0])} <b class="num">${p[1]}</b></span>`).join("")}</div>`}
+
+/* ---- executive dashboard (infographic) ---- */
 VIEWS.dashboard=()=>{
-  const n=UI.sprint,cur=cycleAvg(n),tg=target(n),diff=cur-tg,c=C();
+  const n=UI.sprint,cur=cycleAvg(n),tg=target(n),c=C(),sp=sprints();
   const st={done:0,ok:0,warn:0,bad:0,gray:0};c.goals.forEach(g=>st[status(goalAvg(g,n),n)]++);
   const docs=S.docs,upd=docs.filter(d=>d.status==="Updated").length,dp=docs.length?upd/docs.length*100:0;
-  const B=S.bsc.goals,Kp=S.kpi.goals,bAvg=xAvg(B),kAvg=xAvg(Kp),cntS=(a,s)=>a.filter(g=>g.status===s).length;
-  const byNo=a=>a.slice().sort((x,y)=>(x.no||0)-(y.no||0));
-  const stCol={"Completed":"#2E9E44","Ongoing":null,"On hold":"#E8821E","Not started":"#9AA6BA"};
-  const tile=(key,href,icon,title,val,sub,line)=>`<a class="xtile" href="#${href}" style="--c1:${XC[key][0]};--c2:${XC[key][1]}"><div class="xt-top">${ic(icon,22)}<span>${title}</span></div>
-    <div class="xt-mid"><div class="xt-ring">${ring(parseFloat(val),92,10)}<b class="num ltr">${val}</b></div><div class="xt-sub">${sub}</div></div><div class="xt-line">${line}</div></a>`;
-  const tiles=`<div class="xtiles">
-   ${tile("plan","plan-overview","cal",t("12-Week Plan"),fmt(cur),`${esc(c.name)} · ${t("Sprint")} ${n}<br><b>${diff>=-0.05?"▲":"▼"} ${Math.abs(diff).toFixed(1)} ${t("pts vs. target")} ${fmt(tg)}</b>`,`${st.done+st.ok} ${t("On Track")} · ${st.warn} ${t("At Risk")} · ${st.bad} ${t("Delayed")}`)}
-   ${tile("docs","docs-overview","docs",t("PAM Documentation"),xPct(dp),`${upd} / ${docs.length} ${t("documents updated")}`,`${docs.length-upd} ${t("Outdated")} · ${sections().length} ${t("Sections")}`)}
-   ${tile("bsc","bsc","target","BSC",xPct(bAvg),`${t("Average progress")} · ${B.length} ${t("goals")}`,`${cntS(B,"Completed")} ${t("Completed")} · ${cntS(B,"Ongoing")} ${t("Ongoing")}${cntS(B,"On hold")?` · ${cntS(B,"On hold")} ${t("On hold")}`:""}`)}
-   ${tile("kpi","kpi","bars",t("KPIs & Initiatives"),xPct(kAvg),`${t("Average progress")} · ${Kp.length} ${t("items")}`,`${Kp.filter(g=>g.type==="KPI").length} KPIs · ${Kp.filter(g=>g.type==="Initiative").length} ${t("Initiatives")} · ${cntS(Kp,"Completed")} ${t("Completed")}`)}</div>`;
-  // key messages: the report in plain sentences
-  const attn=c.goals.map(g=>({g,v:goalAvg(g,n),s:status(goalAvg(g,n),n)})).filter(x=>x.s==="bad"||x.s==="warn").sort((a,b)=>(a.v||0)-(b.v||0));
-  const worstSec=sections().map(s=>{const a=docs.filter(d=>d.section===s);return {s,o:a.filter(d=>d.status!=="Updated").length,n:a.length}}).sort((a,b)=>b.o-a.o)[0];
-  const msgs=[
-   ["plan",`${t("12-Week Plan")}: <b class="ltr">${fmt(cur)}</b> ${t("at")} ${t("Sprint")} ${n} ${diff>=-0.05?t("— on or above target"):`— <b class="ltr">${Math.abs(diff).toFixed(1)}</b> ${t("pts below target")}`}. ${attn.length?`${attn.length} ${t("project(s) need attention")}.`:t("No project is at risk or delayed.")}`],
-   ["docs",`${t("PAM Documentation")}: <b>${upd}</b> ${t("of")} <b>${docs.length}</b> ${t("documents updated")} (<b class="ltr">${xPct(dp)}</b>).${worstSec&&worstSec.o?` ${t("Most outdated")}: ${esc(worstSec.s)} (${worstSec.o}).`:""}`],
-   ["bsc",`BSC: ${t("average progress")} <b class="ltr">${xPct(bAvg)}</b>; <b>${cntS(B,"Completed")}</b> ${t("of")} <b>${B.length}</b> ${t("goals completed")}.`],
-   ["kpi",`${t("KPIs & Initiatives")}: ${t("average progress")} <b class="ltr">${xPct(kAvg)}</b>; <b>${cntS(Kp,"Completed")}</b> ${t("of")} <b>${Kp.length}</b> ${t("items completed")}${Kp.filter(g=>g.progress==null).length?`, ${Kp.filter(g=>g.progress==null).length} ${t("without a progress value")}`:""}.`]];
-  const keys=`<div class="card xkeys"><h3>${t("Key messages")}<span class="aside">${new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"})}</span></h3><ul>${msgs.map(m=>`<li style="--c1:${XC[m[0]][0]}">${m[1]}</li>`).join("")}</ul></div>`;
-  // section detail cards
-  const card=(key,href,title,body)=>`<div class="card xcard" style="--c1:${XC[key][0]};--c2:${XC[key][1]}"><h3><span class="xdot"></span>${title}<a class="aside" href="#${href}">${t("Open")} →</a></h3>${body}</div>`;
-  const planBody=xStack([[t("Completed"),st.done,"#2E9E44"],[t("On Track"),st.ok,"#2F80ED"],[t("At Risk"),st.warn,"#E8821E"],[t("Delayed"),st.bad,"#D23B2E"]])
-    +`<div class="xsub">${attn.length?t("Needs attention"):t("Lowest progress")}</div>`+xBars((attn.length?attn:c.goals.map(g=>({g,v:goalAvg(g,n),s:status(goalAvg(g,n),n)})).sort((a,b)=>(a.v||0)-(b.v||0))).slice(0,4).map(x=>({label:`${x.g.no}. ${x.g.title}`,v:x.v,txt:fmt(x.v),c:SCOL[x.s],href:"plan"})),XC.plan[0]);
-  const docsBody=xStack([[t("Updated"),upd,"#2E9E44"],[t("Outdated"),docs.length-upd,"#F2A93B"]])
-    +`<div class="xsub">${t("Updated by section")}</div>`+xBars(sections().map(s=>{const a=docs.filter(d=>d.section===s),u=a.filter(d=>d.status==="Updated").length;return {label:s,v:a.length?u/a.length*100:0,txt:`${u} / ${a.length}`,href:"docs"}}),XC.docs[0]);
-  const trBody=(arr,key)=>xStack(BSC_STATUSES.map(s=>[t(s),cntS(arr,s),stCol[s]||XC[key][0]]))
-    +`<div class="xsub">${t("Progress by item")}</div>`+xBars(byNo(arr).map(g=>({label:`${g.no}. ${g.title}${g.type?` (${g.type})`:""}`,v:g.progress,c:stCol[g.status]||XC[key][0],href:`${key}-g-${g.id}`})),XC[key][0]);
-  const cards=`<div class="grid g2x">${card("plan","plan-overview",`${t("12-Week Plan")} · ${esc(c.name)}`,planBody)}${card("docs","docs-overview",t("PAM Documentation"),docsBody)}${card("bsc","bsc","BSC",trBody(B,"bsc"))}${card("kpi","kpi",t("KPIs & Initiatives"),trBody(Kp,"kpi"))}</div>`;
-  return `<div class="xhead no-print-pad"><div><b>${t("Executive summary")}</b><span>${t("Planning & Asset Management")} · ${t("all sections at a glance")}</span></div><button class="btn" id="xPrint">${t("Print / Save as PDF")}</button></div>${tiles}${keys}${cards}`;
+  const B=S.bsc.goals,K=S.kpi.goals,bAvg=xAvg(B),kAvg=xAvg(K);
+  const card=(key,title,aside,body,cls)=>`<div class="card xcard ${cls||""}" style="--c1:${XC[key][0]};--c2:${XC[key][1]}"><h3><span class="xdot"></span>${title}${aside?`<span class="aside">${aside}</span>`:""}</h3>${body}</div>`;
+  const gcard=(key,href,title,p,sub)=>`<a class="card xg" href="#${href}" style="--c1:${XC[key][0]};--c2:${XC[key][1]}"><div class="xg-h"><span class="xdot"></span>${title}</div>${gauge(p,XC[key][0],XC[key][1],title)}<div class="xg-s">${sub}</div></a>`;
+  const gauges=`<div class="xgauges">
+   ${gcard("plan","plan-overview",t("12-Week Plan"),cur,`${esc(c.name)} · ${t("Sprint")} ${n} · ${t("target")} <b class="ltr">${fmt(tg)}</b>`)}
+   ${gcard("docs","docs-overview",t("PAM Documentation"),dp,`<b>${upd}</b> / ${docs.length} ${t("documents updated")}`)}
+   ${gcard("bsc","bsc","BSC",bAvg,`${B.filter(g=>g.status==="Completed").length} / ${B.length} ${t("goals completed")}`)}
+   ${gcard("kpi","kpi",t("KPIs & Initiatives"),kAvg,`${K.filter(g=>g.status==="Completed").length} / ${K.length} ${t("items completed")}`)}</div>`;
+  // section comparison (3D) + 12-week curve
+  const comp=bars3d([{x:t("12-Week Plan"),v:cur,c:XC.plan[0],txt:fmt(cur)},{x:"PAM",v:dp,c:XC.docs[0]},{x:"BSC",v:bAvg,c:XC.bsc[0]},{x:"KPIs",v:kAvg,c:XC.kpi[0]}],{bw:64,h:260});
+  const pts=[[0,0]].concat(sp.filter(s=>sprintHasData(s.n)&&s.n<=n).map(s=>[s.n,cycleAvg(s.n)])),plan=[[0,0]].concat(sp.map(s=>[s.n,target(s.n)]));
+  const crv=curve([{pts:plan,c:"#9AA6BA",dash:true},{pts,c:XC.plan[0],fill:true}],["Start"].concat(sp.map(s=>"S"+s.n)),{h:260});
+  const row2=`<div class="grid g2e">${card("plan",t("Progress by section"),t("average %"),comp)}${card("plan",`${t("12-Week Plan")} – ${t("Cumulative Progress")}`,`– – ${t("planned")}`,crv)}</div>`;
+  // donuts
+  const dn=(key,title,segs,center,label,lg)=>card(key,title,"",`<div class="xdn">${donut(segs,center,label,150)}${legend(lg)}</div>`);
+  const tr=K.length?null:null;
+  const bs=BSC_STATUSES,cnt=(a,s)=>a.filter(g=>g.status===s).length;
+  const donuts=`<div class="grid g4d">
+   ${dn("plan",`${t("12-Week Plan")} · ${t("Projects")}`,[["#2E9E44",st.done],["#2F80ED",st.ok],["#E8821E",st.warn],["#D23B2E",st.bad]],c.goals.length,t("Projects"),[[t("Completed"),"#2E9E44",st.done],[t("On Track"),"#2F80ED",st.ok],[t("At Risk"),"#E8821E",st.warn],[t("Delayed"),"#D23B2E",st.bad]])}
+   ${dn("docs",t("PAM Documentation"),[["#2E9E44",upd],[XC.docs[0],docs.length-upd]],docs.length,t("documents"),[[t("Updated"),"#2E9E44",upd],[t("Outdated"),XC.docs[0],docs.length-upd]])}
+   ${dn("bsc","BSC",bs.map(s=>[ST_COL[s]||XC.bsc[0],cnt(B,s)]),B.length,t("goals"),bs.map(s=>[t(s),ST_COL[s]||XC.bsc[0],cnt(B,s)]))}
+   ${dn("kpi",t("KPIs & Initiatives"),[[XC.kpi[0],K.filter(g=>g.type==="KPI").length],[shade(XC.kpi[0],-.35),K.filter(g=>g.type==="Initiative").length]],K.length,t("items"),[["KPIs",XC.kpi[0],K.filter(g=>g.type==="KPI").length],[t("Initiatives"),shade(XC.kpi[0],-.35),K.filter(g=>g.type==="Initiative").length],[t("Completed"),"#2E9E44",cnt(K,"Completed")]])}</div>`;
+  // per-item 3D bars
+  const bc=trCharts(B,"bsc"),kc=trCharts(K,"kpi",{types:["KPI","Initiative"]});
+  const row4=`<div class="grid g2e">${card("bsc",`BSC · ${t("Progress by goal")}`,"",bc.bars+bc.leg)}${card("kpi",`${t("KPIs & Initiatives")} · ${t("Progress by item")}`,"",kc.bars+legend([["KPI",XC.kpi[0]],[t("Initiative"),shade(XC.kpi[0],-.25)],[t("Completed"),"#2E9E44"]])+kc.leg)}</div>`;
+  // PAM by section (stacked 3D) + sprint columns vs target
+  const pam=bars3d(sections().map(s=>{const a=docs.filter(d=>d.section===s),u=a.filter(d=>d.status==="Updated").length;return {x:s,segs:[{v:u,c:"#2E9E44"},{v:a.length-u,c:XC.docs[0]}],txt:`${u}/${a.length}`,tip:`${s}: ${u} / ${a.length}`}}),{max:Math.max(4,Math.ceil(Math.max(...sections().map(s=>docs.filter(d=>d.section===s).length),1)/4)*4),unit:"",h:260,rot:true});
+  const spr=bars3d(sp.map(s=>({x:"S"+s.n,v:sprintHasData(s.n)?cycleAvg(s.n):null,c:s.n===n?XC.plan[1]:XC.plan[0],txt:sprintHasData(s.n)?Math.round(cycleAvg(s.n))+"%":"—"})),{target:sp.map(s=>target(s.n)),h:260});
+  const row5=`<div class="grid g2e">${card("docs",`${t("PAM Documentation")} · ${t("by section")}`,"",pam+legend([[t("Updated"),"#2E9E44"],[t("Outdated"),XC.docs[0]]]))}${card("plan",`${t("12-Week Plan")} · ${t("progress by sprint")}`,`– – ${t("target")}`,spr)}</div>`;
+  return `<div class="xhead"><div><b>${t("Executive summary")}</b><span>${t("Planning & Asset Management")} · ${new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"})}</span></div><button class="btn" id="xPrint">${t("Print / Save as PDF")}</button></div>${gauges}${row2}${donuts}${row4}${row5}`;
 };
-const BSC_STATUSES=["Completed","Ongoing","On hold","Not started"];
 const _bindDash=BIND.dashboard;
 BIND.dashboard=()=>{_bindDash();document.querySelectorAll("[data-href]").forEach(r=>r.onclick=()=>{location.hash=r.dataset.href});const p=$("#xPrint");if(p)p.onclick=()=>window.print()};
 
@@ -631,7 +695,9 @@ VIEWS[K]=()=>{
     ${k("cal",tt("Last update"),`<span style="font-size:22px">${esc(fmtD(all.map(bscLast).filter(Boolean).sort().pop()||"")||"—")}</span>`,tt("latest task update"))}</div>`;
   const rows=all.map(g=>{const cls=BSC_CLS[g.status]||"gray";return `<tr class="click" data-bgo="${g.id}"><td><span class="bsc-no ${cls} num">${bscNo(g.no)}</span></td><td><b dir="auto" class="bsc-tt">${esc(g.title)}</b><div class="bsc-ds" dir="auto">${esc(g.subtitle||"")}</div></td>
     ${TY?`<td>${tyPill(g)}</td>`:""}<td>${bscPill(g.status)}</td><td>${bscBar(g.progress,cls)}</td><td class="num c">${bscDone(g)} / ${g.tasks.length}</td><td class="ltr" style="color:var(--mut);white-space:nowrap">${esc(fmtD(bscLast(g))||"—")}</td><td class="bsc-go">›</td></tr>`}).join("");
-  return `${kpis}<div class="card" style="padding:0"><div class="toolbar" style="padding:12px 16px;border-bottom:1px solid var(--line)"><b style="font-size:15px">${tt("BSC goals")}</b>${TY?`<div class="segs">${[""].concat(TY).map(x=>`<button class="${tyF()===x?"on":""}" data-tyf="${x}">${x?tt(x+"s"):tt("All")}</button>`).join("")}</div>`:""}<span class="sp"></span><span style="font-size:12.5px;color:var(--mut)">${tt("Open a goal to see its tasks and edit it.")}</span><button class="btn pri" id="bAdd">${ic("plus",16)} ${tt("Add goal")}</button></div>
+  const ch=trCharts(all,K,{types:TY}),cc=(title,body)=>`<div class="card xcard" style="--c1:${XC[K][0]};--c2:${XC[K][1]}"><h3><span class="xdot"></span>${title}</h3>${body}</div>`;
+  const charts=`<div class="grid g2t" style="margin-bottom:16px">${cc(tt("Status"),ch.donutCard)}${cc(tt("Progress by item"),ch.bars+ch.leg)}</div>`;
+  return `${kpis}${charts}<div class="card" style="padding:0"><div class="toolbar" style="padding:12px 16px;border-bottom:1px solid var(--line)"><b style="font-size:15px">${tt("BSC goals")}</b>${TY?`<div class="segs">${[""].concat(TY).map(x=>`<button class="${tyF()===x?"on":""}" data-tyf="${x}">${x?tt(x+"s"):tt("All")}</button>`).join("")}</div>`:""}<span class="sp"></span><span style="font-size:12.5px;color:var(--mut)">${tt("Open a goal to see its tasks and edit it.")}</span><button class="btn pri" id="bAdd">${ic("plus",16)} ${tt("Add goal")}</button></div>
    <div class="tablewrap" style="border-radius:0 0 14px 14px"><table class="t bsc-t"><thead><tr><th style="width:52px">#</th><th>${tt("Goal")}</th>${TY?`<th>${tt("Type")}</th>`:""}<th>${tt("Status")}</th><th style="width:170px">${tt("Progress")}</th><th>${tt("Tasks done")}</th><th>${tt("Last update")}</th><th></th></tr></thead>
    <tbody>${rows||`<tr><td colspan="8" class="empty">${tt("No BSC goals yet. Add the first one.")}</td></tr>`}</tbody></table></div></div>`;
 };

@@ -266,7 +266,15 @@ const AR={
 "Progress by item":"الإنجاز لكل بند",
 "Executive summary":"الملخص التنفيذي",
 "Planning & Asset Management":"التخطيط وإدارة الأصول",
-"all sections at a glance":"كل الأقسام بنظرة وحدة"
+"all sections at a glance":"كل الأقسام بنظرة وحدة",
+"target":"المستهدف",
+"Progress by section":"الإنجاز حسب القسم",
+"average %":"متوسط %",
+"Cumulative Progress":"الإنجاز التراكمي",
+"Progress by goal":"الإنجاز لكل هدف",
+"by section":"حسب القسم",
+"progress by sprint":"الإنجاز لكل سبرنت",
+"Progress by project":"الإنجاز لكل مشروع"
 };
 let cur="en";
 const t=s=>cur==="ar"?(AR[s]!=null?AR[s]:s):s;
