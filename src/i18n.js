@@ -242,7 +242,31 @@ const AR={
 "Items and tasks (detailed)":"البنود والمهام (تفصيلي)",
 "All items":"كل البنود",
 "Item status":"حالة البند",
-"The Excel file has a Summary sheet and a Tasks sheet with every task of the selected items.":"ملف Excel فيه ورقة ملخص وورقة مهام فيها كل مهام البنود المختارة."
+"The Excel file has a Summary sheet and a Tasks sheet with every task of the selected items.":"ملف Excel فيه ورقة ملخص وورقة مهام فيها كل مهام البنود المختارة.",
+"12-Week Plan · Overview":"خطة 12 أسبوع · نظرة عامة",
+"PAM Documentation · Overview":"وثائق PAM · نظرة عامة",
+"Documents in the register":"وثائق في السجل",
+"of documents":"من الوثائق",
+"Sections":"الأقسام",
+"documents updated":"وثيقة محدثة",
+"Key messages":"أهم الرسائل",
+"at":"في",
+"— on or above target":"— على المستهدف أو أعلى",
+"pts below target":"نقطة تحت المستهدف",
+"project(s) need attention":"مشروع يحتاج متابعة",
+"No project is at risk or delayed.":"ما فيه مشروع متأخر أو معرض للتأخير.",
+"Most outdated":"أكثر قسم فيه وثائق غير محدثة",
+"average progress":"متوسط الإنجاز",
+"goals completed":"أهداف مكتملة",
+"items completed":"بنود مكتملة",
+"without a progress value":"بدون نسبة إنجاز",
+"Open":"فتح",
+"Lowest progress":"الأقل إنجازاً",
+"Updated by section":"المحدث حسب القسم",
+"Progress by item":"الإنجاز لكل بند",
+"Executive summary":"الملخص التنفيذي",
+"Planning & Asset Management":"التخطيط وإدارة الأصول",
+"all sections at a glance":"كل الأقسام بنظرة وحدة"
 };
 let cur="en";
 const t=s=>cur==="ar"?(AR[s]!=null?AR[s]:s):s;
