@@ -274,7 +274,8 @@ const AR={
 "Progress by goal":"الإنجاز لكل هدف",
 "by section":"حسب القسم",
 "progress by sprint":"الإنجاز لكل سبرنت",
-"Progress by project":"الإنجاز لكل مشروع"
+"Progress by project":"الإنجاز لكل مشروع",
+"Details":"التفاصيل"
 };
 let cur="en";
 const t=s=>cur==="ar"?(AR[s]!=null?AR[s]:s):s;
