@@ -430,3 +430,40 @@ html[dir="rtl"] .nama-logo{background-position:right center}
 .segs button{border:0;background:none;padding:5px 12px;border-radius:7px;font-size:12.5px;font-weight:600;color:var(--mut)}
 .segs button.on{background:#fff;color:var(--navy);box-shadow:var(--shadow)}
 .nav.sub .nl{text-align:start}
+/* ---------- section overviews + executive dashboard ---------- */
+.g2o{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);margin-top:16px}
+.g2x{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:16px}
+.xhead{display:flex;align-items:center;gap:12px;background:var(--surf);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:12px 18px;margin-bottom:16px}
+.xhead>div{flex:1;display:grid;gap:2px}.xhead b{font-size:17px}.xhead span{font-size:12.5px;color:var(--mut)}
+.xtiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.xtile{position:relative;overflow:hidden;display:flex;flex-direction:column;gap:12px;padding:16px 18px;border-radius:16px;color:#fff;text-decoration:none;background:linear-gradient(140deg,var(--c1),var(--c2));box-shadow:0 8px 22px -10px var(--c2);transition:transform .15s}
+.xtile:hover{transform:translateY(-2px)}
+.xtile:after{content:"";position:absolute;inset-inline-end:-40px;top:-40px;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.09)}
+.xt-top{display:flex;gap:8px;align-items:center;font-weight:600;font-size:15px}
+.xt-mid{display:flex;gap:14px;align-items:center}
+.xt-ring{position:relative;width:92px;height:92px;flex:none}.xt-ring svg{position:absolute;inset:0}
+.xt-ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:21px;font-weight:700}
+.xt-sub{font-size:12.5px;line-height:1.5;opacity:.95}.xt-sub b{font-weight:600}
+.xt-line{font-size:12px;background:rgba(0,0,0,.16);border-radius:8px;padding:6px 10px}
+.xkeys{margin-top:16px}
+.xkeys ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.xkeys li{padding:9px 12px;border-radius:9px;background:#F6F8FB;border-inline-start:4px solid var(--c1);font-size:13.5px;line-height:1.5}
+.xcard{border-top:4px solid var(--c1)}
+.xcard h3 a{color:var(--c2);text-decoration:none;font-weight:600}
+.xdot{width:10px;height:10px;border-radius:50%;background:linear-gradient(140deg,var(--c1),var(--c2));align-self:center}
+.xstack{display:flex;height:14px;border-radius:7px;overflow:hidden;background:#EEF1F5}
+.xstack i{display:block;height:100%}
+.xleg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:12px;color:var(--mut)}
+.xleg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-inline-end:5px}
+.xleg b{color:var(--navy)}
+.xsub{font-size:12px;font-weight:600;color:var(--mut);margin:14px 0 6px;text-transform:uppercase;letter-spacing:.04em}
+.xbars{display:grid;gap:7px}
+.xb{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(60px,1fr) 58px;gap:10px;align-items:center;font-size:12.5px}
+.xb.click{cursor:pointer}.xb.click:hover .xl{color:var(--c2)}
+.xl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start}
+.xt{height:8px;border-radius:4px;background:#EEF1F5;overflow:hidden}.xt i{display:block;height:100%;border-radius:4px}
+.xb b{text-align:end;font-size:12.5px}
+@media (max-width:1200px){.xtiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:900px){.g2x,.g2o{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:560px){.xtiles{grid-template-columns:minmax(0,1fr)}.xhead{flex-wrap:wrap}}
+@media print{.xhead .btn{display:none}.xtile,.xstack i,.xt i,.xtile *{-webkit-print-color-adjust:exact;print-color-adjust:exact}.xtiles{grid-template-columns:repeat(4,1fr)}.g2x{grid-template-columns:1fr 1fr}.card{break-inside:avoid}}

@@ -161,13 +161,13 @@ const uniq=k=>[...new Set(S.docs.map(d=>d[k]).filter(Boolean))].sort();
 /* ================= rendering shell ================= */
 // Menu: groups open with an arrow. A group with a page (go) opens that page too.
 const NAV=[{k:"dashboard",i:"home",l:"Dashboard"},
-  {g:"plan",go:"plan",i:"cal",l:"12-Week Plan",kids:[["plan","cal","Plan & progress"],["plan-import","up","Import file"]]},
-  {g:"docs",go:"docs",i:"docs",l:"PAM Documentation",kids:[["docs","docs","Documents"],["docs-import","up","Import file"]]},
+  {g:"plan",go:"plan-overview",i:"cal",l:"12-Week Plan",kids:[["plan-overview","home","Overview"],["plan","cal","Plan & progress"],["plan-import","up","Import file"]]},
+  {g:"docs",go:"docs-overview",i:"docs",l:"PAM Documentation",kids:[["docs-overview","home","Overview"],["docs","docs","Documents"],["docs-import","up","Import file"]]},
   {g:"bsc",go:"bsc",i:"target",l:"BSC",kids:()=>TR.bsc.kids()},
   {g:"kpi",go:"kpi",i:"bars",l:"KPIs",kids:()=>TR.kpi.kids()},0,
   {g:"reports",i:"rep",l:"Reports",kids:[["reports-plan","cal","12-Week Plan"],["reports-docs","docs","PAM Documentation"]]},
   {k:"settings",i:"set",l:"Settings"}];
-const TITLES={dashboard:"Business Performance Overview",plan:"12-Week Plan","plan-import":"12-Week Plan · Import file",docs:"PAM Documentation","docs-import":"PAM Documentation · Import file","reports-plan":"Reports · 12-Week Plan","reports-docs":"Reports · PAM Documentation",bsc:"BSC · Balanced Scorecard","bsc-goal":"BSC","bsc-reports":"BSC · Reports",kpi:"KPIs & Initiatives","kpi-goal":"KPIs","kpi-reports":"KPIs · Reports",settings:"Settings"};
+const TITLES={dashboard:"Business Performance Overview",plan:"12-Week Plan","plan-overview":"12-Week Plan · Overview","docs-overview":"PAM Documentation · Overview","plan-import":"12-Week Plan · Import file",docs:"PAM Documentation","docs-import":"PAM Documentation · Import file","reports-plan":"Reports · 12-Week Plan","reports-docs":"Reports · PAM Documentation",bsc:"BSC · Balanced Scorecard","bsc-goal":"BSC","bsc-reports":"BSC · Reports",kpi:"KPIs & Initiatives","kpi-goal":"KPIs","kpi-reports":"KPIs · Reports",settings:"Settings"};
 const ctxOf=v=>v==="dashboard"?"both":/^(bsc|kpi)/.test(v)?"bsc":(/^docs|reports-docs/.test(v)?"docs":"plan");
 const kidsOf=x=>typeof x.kids==="function"?x.kids():x.kids;
 const trOf=v=>TR[(v.match(/^(bsc|kpi)/)||[])[1]];
@@ -185,7 +185,7 @@ function pickersHtml(v){const cx=ctxOf(v),F=UI.docF;
   if(cx==="plan")return cyc+spr+`<span class="pick ltr">${esc(rangeTxt())}</span>`;
   if(cx==="docs")return sec+sta;
   if(cx==="bsc")return "";
-  return `<div class="pgrp"><small>${t("12-Week Plan")}</small>${cyc}${spr}</div><div class="pgrp"><small>${t("PAM Documentation")}</small>${sec}</div>`}
+  return `<div class="pgrp"><small>${t("12-Week Plan")}</small>${cyc}${spr}</div>`}
 
 function render(){
   document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";
@@ -221,9 +221,9 @@ function tabbarHtml(v){const grp=groupOf(v);
   const sheet=UI.sheet?sheetHtml(UI.sheet):"";
   return `<nav class="tabbar" aria-label="${t("Main menu")}">
    ${tab("rep","rep",t("Reports"),grp==="reports",'data-sheet="reports"')}
-   ${tab("docs","docs","DOC",grp==="docs"||v==="docs",'data-go="docs"')}
+   ${tab("docs","docs","DOC",grp==="docs"||v==="docs",'data-go="docs-overview"')}
    <button class="tb home ${v==="dashboard"?"on":""}" data-go="dashboard" aria-label="${t("Dashboard")}"><i>${ic("home",26)}</i></button>
-   ${tab("plan","cal","12W",grp==="plan"||v==="plan",'data-go="plan"')}
+   ${tab("plan","cal","12W",grp==="plan"||v==="plan",'data-go="plan-overview"')}
    ${tab("more","menu",t("More"),/^(bsc|kpi)/.test(v),'data-sheet="more"')}
   </nav>${sheet}`}
 function sheetHtml(k){const it=(go,icon,label,extra)=>`<button class="sh-it" ${go?`data-go="${go}"`:""} ${extra||""}>${ic(icon,20)}<span>${label}</span></button>`;
@@ -305,7 +305,7 @@ function donut(segs,center,label,size=150){
   return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="flex:none" role="img"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="#EDF0F5" stroke-width="20"/>${g}<text x="${size/2}" y="${size/2+4}" text-anchor="middle" font-size="26" font-weight="700" fill="#01474D">${center}</text><text x="${size/2}" y="${size/2+24}" text-anchor="middle" font-size="13" fill="#01474D">${label}</text></svg>`;
 }
 
-VIEWS.dashboard=()=>{
+function dashParts(){
   const n=UI.sprint,cur=cycleAvg(n),tg=target(n);
   const st={done:0,ok:0,warn:0,bad:0,gray:0};C().goals.forEach(g=>st[status(goalAvg(g,n),n)]++);
   const onTrack=st.done+st.ok;
@@ -365,14 +365,74 @@ VIEWS.dashboard=()=>{
     pts.forEach((p,i)=>{if(i===NW||i===0||pts[i-1][1]!==p[1])g+=`<circle cx="${x(p[0])}" cy="${y(p[1])}" r="3.6" fill="#fff" stroke="#24903A" stroke-width="2"/>`});
     const lp=pts[NW];const bx=Math.min(x(NW)-26,W2-R2-52);g+=`<rect x="${bx}" y="${Math.max(2,y(lp[1])-30)}" width="52" height="21" rx="4" fill="#24903A"/><text x="${bx+26}" y="${Math.max(2,y(lp[1])-30)+15}" font-size="12.5" font-weight="700" fill="#fff" text-anchor="middle">${Math.round(lp[1])}%</text>`;
     return `<div class="card"><h3>${t("PAM Documentation – Cumulative Progress")}<span class="aside">${DS?esc(DS)+" · ":""}${upd} / ${tot} ${t("updated")} · – – ${t("goal")} 100%</span></h3><svg viewBox="0 0 ${W2} ${H2}" width="100%" role="img" aria-label="${t("PAM Documentation – Cumulative Progress")}" style="direction:ltr">${g}</svg></div>`})();
-  return `${kpis}<div class="grid g3a">${cyc}${chev}${docd}</div><div class="grid g3b">${ptab}${dtype}${dsec}</div><div class="grid g2c">${cum}${docCum}</div>`;
-};
+  return {n,cur,tg,diff,st,onTrack,sp,upd,tot,DS,cnt,k,cyc,chev,docd,ptab,dtype,dsec,cum,docCum};
+}
+/* ---- section overviews (what the old dashboard showed, split by section) ---- */
+VIEWS["plan-overview"]=()=>{const P=dashParts(),k=P.k;
+  return `<div class="grid g4">${k("target",t("Overall Progress"),fmt(P.cur),`${P.diff>=-0.05?"▲":"▼"} ${Math.abs(P.diff).toFixed(1)} ${t("pts vs. target")} ${fmt(P.tg)}`,P.diff>=-0.05?"up":"down")}
+   ${k("layers",t("Projects"),C().goals.length,`${P.onTrack} ${t("On Track")} | ${P.st.bad} ${t("Delayed")} | ${P.st.warn} ${t("At Risk")}`)}
+   ${k("shield",t("Completed tasks"),P.cnt.done,`${P.cnt.prog} ${t("In progress")} | ${P.cnt.ns} ${t("Not started")}`)}
+   ${k("cal",t("Next Submission"),`<span style="font-size:24px">${esc(P.sp.deadline.replace(/ \d{4}$/,""))}</span>`,`${t("Sprint")} ${P.n} ${t("report")} · CEO ${esc(P.sp.ceo)}`)}</div>
+   <div class="grid g2o">${P.cyc}${P.chev}</div><div class="grid g2o">${P.ptab}${P.cum}</div>`};
+VIEWS["docs-overview"]=()=>{const P=dashParts(),k=P.k,pc=P.tot?Math.round(P.upd/P.tot*100):0;
+  return `<div class="grid g4">${k("docs",P.DS?esc(P.DS):t("PAM Documents"),P.tot,`${t("Documents in the register")}`)}
+   ${k("shield",t("Updated"),P.upd,`${pc}% ${t("of documents")}`,"up")}
+   ${k("bell",t("Outdated"),P.tot-P.upd,`${100-pc}% ${t("of documents")}`,P.tot-P.upd?"down":"")}
+   ${k("layers",t("Sections"),sections().length,`${S.docs.length} ${t("documents")}`)}</div>
+   <div class="grid g3a">${P.docd}${P.dtype}${P.dsec}</div><div style="margin-top:16px">${P.docCum}</div>`};
+BIND["plan-overview"]=()=>_bindDash();BIND["docs-overview"]=()=>_bindDash();
 BIND.dashboard=()=>{
   document.querySelectorAll("[data-sp]").forEach(b=>b.onclick=()=>{UI.sprint=+b.dataset.sp;render()});
   document.querySelectorAll("[data-goal]").forEach(r=>r.onclick=()=>{UI.open={[r.dataset.goal]:true};location.hash="plan"});
   document.querySelectorAll("[data-dtype]").forEach(b=>b.onclick=()=>{UI.docF={section:UI.docF.section,type:b.dataset.dtype,focal:"",status:"",q:""};location.hash="docs"});
   document.querySelectorAll("[data-dsec]").forEach(b=>b.onclick=()=>{UI.docF={section:b.dataset.dsec,type:"",focal:"",status:"",q:""};location.hash="docs"});
 };
+
+/* ---- executive dashboard: one summary per section for the GM and CEO ---- */
+const XC={plan:["#2F80ED","#1B4FB5"],docs:["#F2A93B","#C26D0C"],bsc:["#8B5CF6","#5A2DB6"],kpi:["#14B8A6","#0B776B"]};
+function ring(p,size,stroke){const r=(size-stroke)/2,c=2*Math.PI*r,v=p==null?0:Math.max(0,Math.min(100,p));
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="${stroke}"/>${v>0?`<circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="#fff" stroke-width="${stroke}" stroke-linecap="round" stroke-dasharray="${c*v/100} ${c}" transform="rotate(-90 ${size/2} ${size/2})"/>`:""}</svg>`}
+const xAvg=a=>{const v=a.map(g=>g.progress).filter(x=>x!=null);return v.length?v.reduce((x,y)=>x+y,0)/v.length:null};
+const xPct=v=>v==null?"—":Math.round(v)+"%";
+function xBars(items,col){return `<div class="xbars">${items.map(x=>`<div class="xb ${x.href?"click":""}" ${x.href?`data-href="${x.href}"`:""}><span class="xl" dir="auto" title="${esc(x.label)}">${esc(x.label)}</span><span class="xt"><i style="width:${x.v==null?0:Math.min(100,x.v)}%;background:${x.c||col}"></i></span><b class="num ltr">${x.txt!=null?x.txt:xPct(x.v)}</b></div>`).join("")}</div>`}
+function xStack(parts){const tot=parts.reduce((a,p)=>a+p[1],0)||1;return `<div class="xstack">${parts.filter(p=>p[1]).map(p=>`<i style="width:${p[1]/tot*100}%;background:${p[2]}" title="${esc(p[0])}: ${p[1]}"></i>`).join("")}</div><div class="xleg">${parts.map(p=>`<span><i style="background:${p[2]}"></i>${esc(p[0])} <b class="num">${p[1]}</b></span>`).join("")}</div>`}
+VIEWS.dashboard=()=>{
+  const n=UI.sprint,cur=cycleAvg(n),tg=target(n),diff=cur-tg,c=C();
+  const st={done:0,ok:0,warn:0,bad:0,gray:0};c.goals.forEach(g=>st[status(goalAvg(g,n),n)]++);
+  const docs=S.docs,upd=docs.filter(d=>d.status==="Updated").length,dp=docs.length?upd/docs.length*100:0;
+  const B=S.bsc.goals,Kp=S.kpi.goals,bAvg=xAvg(B),kAvg=xAvg(Kp),cntS=(a,s)=>a.filter(g=>g.status===s).length;
+  const byNo=a=>a.slice().sort((x,y)=>(x.no||0)-(y.no||0));
+  const stCol={"Completed":"#2E9E44","Ongoing":null,"On hold":"#E8821E","Not started":"#9AA6BA"};
+  const tile=(key,href,icon,title,val,sub,line)=>`<a class="xtile" href="#${href}" style="--c1:${XC[key][0]};--c2:${XC[key][1]}"><div class="xt-top">${ic(icon,22)}<span>${title}</span></div>
+    <div class="xt-mid"><div class="xt-ring">${ring(parseFloat(val),92,10)}<b class="num ltr">${val}</b></div><div class="xt-sub">${sub}</div></div><div class="xt-line">${line}</div></a>`;
+  const tiles=`<div class="xtiles">
+   ${tile("plan","plan-overview","cal",t("12-Week Plan"),fmt(cur),`${esc(c.name)} · ${t("Sprint")} ${n}<br><b>${diff>=-0.05?"▲":"▼"} ${Math.abs(diff).toFixed(1)} ${t("pts vs. target")} ${fmt(tg)}</b>`,`${st.done+st.ok} ${t("On Track")} · ${st.warn} ${t("At Risk")} · ${st.bad} ${t("Delayed")}`)}
+   ${tile("docs","docs-overview","docs",t("PAM Documentation"),xPct(dp),`${upd} / ${docs.length} ${t("documents updated")}`,`${docs.length-upd} ${t("Outdated")} · ${sections().length} ${t("Sections")}`)}
+   ${tile("bsc","bsc","target","BSC",xPct(bAvg),`${t("Average progress")} · ${B.length} ${t("goals")}`,`${cntS(B,"Completed")} ${t("Completed")} · ${cntS(B,"Ongoing")} ${t("Ongoing")}${cntS(B,"On hold")?` · ${cntS(B,"On hold")} ${t("On hold")}`:""}`)}
+   ${tile("kpi","kpi","bars",t("KPIs & Initiatives"),xPct(kAvg),`${t("Average progress")} · ${Kp.length} ${t("items")}`,`${Kp.filter(g=>g.type==="KPI").length} KPIs · ${Kp.filter(g=>g.type==="Initiative").length} ${t("Initiatives")} · ${cntS(Kp,"Completed")} ${t("Completed")}`)}</div>`;
+  // key messages: the report in plain sentences
+  const attn=c.goals.map(g=>({g,v:goalAvg(g,n),s:status(goalAvg(g,n),n)})).filter(x=>x.s==="bad"||x.s==="warn").sort((a,b)=>(a.v||0)-(b.v||0));
+  const worstSec=sections().map(s=>{const a=docs.filter(d=>d.section===s);return {s,o:a.filter(d=>d.status!=="Updated").length,n:a.length}}).sort((a,b)=>b.o-a.o)[0];
+  const msgs=[
+   ["plan",`${t("12-Week Plan")}: <b class="ltr">${fmt(cur)}</b> ${t("at")} ${t("Sprint")} ${n} ${diff>=-0.05?t("— on or above target"):`— <b class="ltr">${Math.abs(diff).toFixed(1)}</b> ${t("pts below target")}`}. ${attn.length?`${attn.length} ${t("project(s) need attention")}.`:t("No project is at risk or delayed.")}`],
+   ["docs",`${t("PAM Documentation")}: <b>${upd}</b> ${t("of")} <b>${docs.length}</b> ${t("documents updated")} (<b class="ltr">${xPct(dp)}</b>).${worstSec&&worstSec.o?` ${t("Most outdated")}: ${esc(worstSec.s)} (${worstSec.o}).`:""}`],
+   ["bsc",`BSC: ${t("average progress")} <b class="ltr">${xPct(bAvg)}</b>; <b>${cntS(B,"Completed")}</b> ${t("of")} <b>${B.length}</b> ${t("goals completed")}.`],
+   ["kpi",`${t("KPIs & Initiatives")}: ${t("average progress")} <b class="ltr">${xPct(kAvg)}</b>; <b>${cntS(Kp,"Completed")}</b> ${t("of")} <b>${Kp.length}</b> ${t("items completed")}${Kp.filter(g=>g.progress==null).length?`, ${Kp.filter(g=>g.progress==null).length} ${t("without a progress value")}`:""}.`]];
+  const keys=`<div class="card xkeys"><h3>${t("Key messages")}<span class="aside">${new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"})}</span></h3><ul>${msgs.map(m=>`<li style="--c1:${XC[m[0]][0]}">${m[1]}</li>`).join("")}</ul></div>`;
+  // section detail cards
+  const card=(key,href,title,body)=>`<div class="card xcard" style="--c1:${XC[key][0]};--c2:${XC[key][1]}"><h3><span class="xdot"></span>${title}<a class="aside" href="#${href}">${t("Open")} →</a></h3>${body}</div>`;
+  const planBody=xStack([[t("Completed"),st.done,"#2E9E44"],[t("On Track"),st.ok,"#2F80ED"],[t("At Risk"),st.warn,"#E8821E"],[t("Delayed"),st.bad,"#D23B2E"]])
+    +`<div class="xsub">${attn.length?t("Needs attention"):t("Lowest progress")}</div>`+xBars((attn.length?attn:c.goals.map(g=>({g,v:goalAvg(g,n),s:status(goalAvg(g,n),n)})).sort((a,b)=>(a.v||0)-(b.v||0))).slice(0,4).map(x=>({label:`${x.g.no}. ${x.g.title}`,v:x.v,txt:fmt(x.v),c:SCOL[x.s],href:"plan"})),XC.plan[0]);
+  const docsBody=xStack([[t("Updated"),upd,"#2E9E44"],[t("Outdated"),docs.length-upd,"#F2A93B"]])
+    +`<div class="xsub">${t("Updated by section")}</div>`+xBars(sections().map(s=>{const a=docs.filter(d=>d.section===s),u=a.filter(d=>d.status==="Updated").length;return {label:s,v:a.length?u/a.length*100:0,txt:`${u} / ${a.length}`,href:"docs"}}),XC.docs[0]);
+  const trBody=(arr,key)=>xStack(BSC_STATUSES.map(s=>[t(s),cntS(arr,s),stCol[s]||XC[key][0]]))
+    +`<div class="xsub">${t("Progress by item")}</div>`+xBars(byNo(arr).map(g=>({label:`${g.no}. ${g.title}${g.type?` (${g.type})`:""}`,v:g.progress,c:stCol[g.status]||XC[key][0],href:`${key}-g-${g.id}`})),XC[key][0]);
+  const cards=`<div class="grid g2x">${card("plan","plan-overview",`${t("12-Week Plan")} · ${esc(c.name)}`,planBody)}${card("docs","docs-overview",t("PAM Documentation"),docsBody)}${card("bsc","bsc","BSC",trBody(B,"bsc"))}${card("kpi","kpi",t("KPIs & Initiatives"),trBody(Kp,"kpi"))}</div>`;
+  return `<div class="xhead no-print-pad"><div><b>${t("Executive summary")}</b><span>${t("Planning & Asset Management")} · ${t("all sections at a glance")}</span></div><button class="btn" id="xPrint">${t("Print / Save as PDF")}</button></div>${tiles}${keys}${cards}`;
+};
+const BSC_STATUSES=["Completed","Ongoing","On hold","Not started"];
+const _bindDash=BIND.dashboard;
+BIND.dashboard=()=>{_bindDash();document.querySelectorAll("[data-href]").forEach(r=>r.onclick=()=>{location.hash=r.dataset.href});const p=$("#xPrint");if(p)p.onclick=()=>window.print()};
 
 /* ================= 12-week plan ================= */
 VIEWS.plan=()=>{
