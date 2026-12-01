@@ -181,11 +181,10 @@ const uniq=k=>[...new Set(S.docs.map(d=>d[k]).filter(Boolean))].sort();
 /* ================= rendering shell ================= */
 // Menu: groups open with an arrow. A group with a page (go) opens that page too.
 const NAV=[{k:"dashboard",i:"home",l:"Dashboard"},
-  {g:"plan",go:"plan-overview",i:"cal",l:"12-Week Plan",kids:[["plan-overview","home","Overview"],["plan","cal","Plan & progress"],["plan-import","up","Import file"]]},
-  {g:"docs",go:"docs-overview",i:"docs",l:"PAM Documentation",kids:[["docs-overview","home","Overview"],["docs","docs","Documents"],["docs-import","up","Import file"]]},
+  {g:"plan",go:"plan-overview",i:"cal",l:"12-Week Plan",kids:[["plan-overview","home","Overview"],["plan","cal","Plan & progress"],["plan-import","up","Import file"],["reports-plan","rep","12-Week Plan Reports"]]},
+  {g:"docs",go:"docs-overview",i:"docs",l:"PAM Documentation",kids:[["docs-overview","home","Overview"],["docs","docs","Documents"],["docs-import","up","Import file"],["reports-docs","rep","PAM Reports"]]},
   {g:"bsc",go:"bsc",i:"target",l:"BSC",kids:()=>TR.bsc.kids()},
   {g:"kpi",go:"kpi",i:"bars",l:"KPIs",kids:()=>TR.kpi.kids()},0,
-  {g:"reports",i:"rep",l:"Reports",kids:[["reports-plan","cal","12-Week Plan"],["reports-docs","docs","PAM Documentation"]]},
   {k:"settings",i:"set",l:"Settings"}];
 const TITLES={dashboard:"Business Performance Overview",plan:"12-Week Plan","plan-overview":"12-Week Plan · Overview","docs-overview":"PAM Documentation · Overview","plan-import":"12-Week Plan · Import file",docs:"PAM Documentation","docs-import":"PAM Documentation · Import file","reports-plan":"Reports · 12-Week Plan","reports-docs":"Reports · PAM Documentation",bsc:"BSC · Balanced Scorecard","bsc-goal":"BSC","bsc-reports":"BSC · Reports",kpi:"KPIs & Initiatives","kpi-goal":"KPIs","kpi-reports":"KPIs · Reports",settings:"Settings"};
 const ctxOf=v=>v==="dashboard"?"both":/^(bsc|kpi)/.test(v)?"bsc":(/^docs|reports-docs/.test(v)?"docs":"plan");
@@ -246,7 +245,7 @@ function tabbarHtml(v){const grp=groupOf(v);
   const tab=(id,icon,label,on,attr)=>{const g=(attr.match(/data-go="([^"]+)"/)||[])[1];if(g&&!canSee(g))return `<span class="tb"></span>`;return `<button class="tb ${on?"on":""}" ${attr}>${ic(icon,22)}<span>${label}</span></button>`};
   const sheet=UI.sheet?sheetHtml(UI.sheet):"";
   return `<nav class="tabbar" aria-label="${t("Main menu")}">
-   ${tab("rep","rep",t("Reports"),grp==="reports",'data-sheet="reports"')}
+   ${tab("rep","rep",t("Reports"),/reports/.test(v),'data-sheet="reports"')}
    ${tab("docs","docs","DOC",grp==="docs"||v==="docs",'data-go="docs-overview"')}
    <button class="tb home ${v==="dashboard"?"on":""}" data-go="${homeView()}" aria-label="${t("Dashboard")}"><i>${ic("home",26)}</i></button>
    ${tab("plan","cal","12W",grp==="plan"||v==="plan",'data-go="plan-overview"')}
