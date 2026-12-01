@@ -3,22 +3,29 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
     function isApproved() {
-      return isAdmin() ||
-        (signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == "approved");
+      return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && me().status == "approved";
+    }
+    // Section access for a person: "edit", "view" or "" (none). Executives see every section, read only.
+    function perm(sec) { return me().get('perms', {}).get(sec, ''); }
+    function canRead(sec) { return isAdmin() || (isApproved() && (sec == 'log' || me().get('role', 'member') == 'exec' || perm(sec) in ['view', 'edit'])); }
+    function canWrite(sec) { return isAdmin() || (isApproved() && (sec == 'log' || (me().get('role', 'member') != 'exec' && perm(sec) == 'edit'))); }
+
+    // App data: one document per section (plan, docs, bsc, kpi) plus log. The old single document "main" is admin only.
+    match /bpp/{sec} {
+      allow read: if canRead(sec);
+      allow write: if sec in ['plan', 'docs', 'bsc', 'kpi', 'log'] && canWrite(sec);
     }
 
-    // App data: only the admin and approved users.
-    match /bpp/{doc} {
-      allow read, write: if isApproved();
-    }
-
-    // Sign-up requests. A person can create only their own request, as "pending".
+    // Accounts. A person can create only their own sign-up request ("pending", no access fields).
+    // The admin creates employees directly and sets their role and sections.
     match /users/{uid} {
-      allow create: if signedIn() && request.auth.uid == uid
-                    && request.resource.data.status == "pending"
-                    && request.resource.data.role == "member";
+      allow create: if isAdmin() ||
+        (signedIn() && request.auth.uid == uid
+         && request.resource.data.status == "pending"
+         && request.resource.data.role == "member"
+         && request.resource.data.keys().hasOnly(['email', 'name', 'status', 'role', 'created']));
       allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
       allow update, delete: if isAdmin();
     }
