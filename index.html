@@ -3949,7 +3949,8 @@ const AR={
 "alerts":"تنبيهات","Alerts":"التنبيهات","overdue":"متأخر","Overdue":"متأخر","Soon":"قريب","Info":"معلومة","Urgent":"عاجل","Behind":"دون المستهدف","due in":"يستحق خلال","below target":"دون المستهدف","overdue since":"متأخر منذ","open tasks have no due date, so they cannot raise alerts":"مهام مفتوحة بدون تاريخ استحقاق، فلا تظهر لها تنبيهات","Show less":"عرض أقل","Show all":"عرض الكل","Accounts":"الحسابات","View only. You can see this section but not change it.":"عرض فقط. تقدر تشوف هذا القسم لكن ما تقدر تعدله.","Executive (GM / CEO)":"تنفيذي (المدير العام / الرئيس التنفيذي)","Employee":"موظف","All sections · view only":"كل الأقسام · عرض فقط","No sections yet":"لا توجد أقسام بعد","Add employee":"إضافة موظف","Edit access":"تعديل الصلاحيات","Approve account":"اعتماد الحساب","No accounts yet. Add an employee, or people can create an account from the sign-in page.":"لا توجد حسابات بعد. أضف موظفاً، أو يمكن إنشاء حساب من صفحة الدخول.","Each employee sees only the sections you give them. Executives see every section and the dashboard, read only.":"كل موظف يرى الأقسام التي تمنحها له فقط. التنفيذيون يرون كل الأقسام ولوحة المتابعة للعرض فقط.","View and edit":"عرض وتعديل","View only":"عرض فقط","No access":"بدون صلاحية","Role":"الدور","Name":"الاسم","Executives see the dashboard, every section and the reports. They cannot change anything.":"التنفيذيون يرون لوحة المتابعة وكل الأقسام والتقارير، ولا يمكنهم تعديل أي شيء.","They get an email with a link to set their own password.":"يصلهم بريد برابط لتعيين كلمة المرور الخاصة بهم.","Give at least one section, or choose Executive.":"امنح قسماً واحداً على الأقل، أو اختر تنفيذي.","Enter the name and a valid email.":"أدخل الاسم وبريداً صحيحاً.","Adding…":"جاري الإضافة…","Added. A link to set the password was emailed to":"تمت الإضافة. أُرسل رابط تعيين كلمة المرور إلى","This email already has an account. Find it in the list and use Edit access.":"هذا البريد له حساب مسبقاً. ابحث عنه في القائمة واستخدم تعديل الصلاحيات.","Access updated":"تم تحديث الصلاحيات","Employee added":"تمت إضافة موظف","Your account is approved, but the admin has not given you any section yet.":"تم اعتماد حسابك، لكن المدير لم يمنحك أي قسم بعد.",
 "12-Week Plan Reports":"تقارير خطة 12 أسبوع","PAM Reports":"تقارير وثائق PAM",
 "All projects, tasks and sprint progress":"كل المشاريع والمهام وإنجاز السبرنتات","Word sprint report":"تقرير السبرنت (Word)","CEO sprint form, cycle summary":"نموذج الرئيس التنفيذي، ملخص الدورة","All documents":"كل الوثائق","Master Excel":"ملف Excel الرئيسي","Status report, master Excel":"تقرير الحالة، ملف Excel الرئيسي","Accurate reports, export to PDF and Excel":"تقارير دقيقة، تصدير PDF و Excel",
-"documents completed":"وثيقة منجزة","Closed":"مقفلة","closed":"مقفلة","Remaining":"المتبقية","remaining":"متبقية","Completion":"نسبة الإنجاز","Completion %":"نسبة الإنجاز","Total documents":"إجمالي الوثائق","already completed":"منجزة سابقاً","Closed documents (already completed, not in the app)":"الوثائق المقفلة (منجزة سابقاً وغير موجودة في البرنامج)","Completion = (closed + updated) / (closed + documents in the app).":"نسبة الإنجاز = (المقفلة + المحدثة) ÷ (المقفلة + وثائق البرنامج).","PAM closed documents":"وثائق PAM المقفلة"
+"documents completed":"وثيقة منجزة","Closed":"مقفلة","closed":"مقفلة","Remaining":"المتبقية","remaining":"متبقية","Completion":"نسبة الإنجاز","Completion %":"نسبة الإنجاز","Total documents":"إجمالي الوثائق","already completed":"منجزة سابقاً","Closed documents (already completed, not in the app)":"الوثائق المقفلة (منجزة سابقاً وغير موجودة في البرنامج)","Completion = (closed + updated) / (closed + documents in the app).":"نسبة الإنجاز = (المقفلة + المحدثة) ÷ (المقفلة + وثائق البرنامج).","PAM closed documents":"وثائق PAM المقفلة",
+"in the app":"في البرنامج","from the app":"من البرنامج","still outdated, of":"غير محدثة، من أصل"
 };
 let cur="en";
 const t=s=>cur==="ar"?(AR[s]!=null?AR[s]:s):s;
@@ -4418,9 +4419,9 @@ VIEWS["docs-overview"]=()=>{const P=dashParts(),k=P.k,pc=P.tot?Math.round(P.upd/
    ${k("shield",t("Updated"),P.upd,`${pc}% ${t("of documents")}`,"up")}
    ${k("bell",t("Outdated"),P.tot-P.upd,`${100-pc}% ${t("of documents")}`,P.tot-P.upd?"down":"")}
    ${k("layers",t("Sections"),sections().length,`${S.docs.length} ${t("documents")}`)}`
-   :`${k("docs",t("Total documents"),PT.all,`${PT.closed} ${t("closed")} + ${PT.remaining} ${t("remaining")}`)}
-   ${k("shield",t("Closed"),PT.closed,t("already completed"),"up")}
-   ${k("bell",t("Remaining"),PT.remaining,`${PT.upd} ${t("updated")} · ${PT.out} ${t("outdated")}`,PT.out?"down":"")}
+   :`${k("docs",t("Total documents"),PT.all,`${PT.closed} ${t("closed")} + ${PT.remaining} ${t("in the app")}`)}
+   ${k("shield",t("Updated"),PT.done,`${PT.closed} ${t("closed")} + ${PT.upd} ${t("from the app")}`,"up")}
+   ${k("bell",t("Remaining"),PT.out,`${t("still outdated, of")} ${PT.remaining}`,PT.out?"down":"")}
    ${k("target",t("Completion"),Math.round(PT.pct*10)/10+"%",`(${PT.closed} + ${PT.upd}) / ${PT.all}`,"up")}`}</div>
    ${docCards()}
    <div class="grid g3e">${gz}${P.docd}${sb}</div><div class="grid g2e">${pam}${P.docCum}</div><div class="ov-full">${P.dtype}</div>`};
@@ -4497,8 +4498,8 @@ function trCharts(arr,key,o={}){const col=XC[key][0],cnt=s=>arr.filter(g=>g.stat
   return {donutCard,bars,leg:numLegend(sorted.map(g=>({n:String(g.no).padStart(2,"0"),t:g.title+(g.type?` (${t(g.type)})`:"")})))}}
 const xPct=v=>v==null?"—":Math.round(v)+"%";
 const XI={plan:"cal",docs:"docs",bsc:"layers",kpi:"target"};
-// PAM: the full register has more documents than the app tracks. Closed ones (already finished) count as done.
-const pamClosed=()=>S.docsClosed==null?223:+S.docsClosed||0;
+// PAM: 264 documents are already closed (updated) outside the app; the documents in the app come on top of them.
+const pamClosed=()=>S.docsClosed==null?264:+S.docsClosed||0;
 function pamTotals(){const n=S.docs.length,u=S.docs.filter(d=>d.status==="Updated").length,c=pamClosed(),all=c+n;return {closed:c,remaining:n,upd:u,out:n-u,all,done:c+u,pct:all?(c+u)/all*100:0}}
 const xcard=(key,title,aside,body,icon,cls)=>`<div class="card xcard ${cls||""}" style="--c1:${XC[key][0]};--c2:${XC[key][1]}"><h3><span class="xic">${ic(icon||XI[key],18)}</span>${title}${aside?`<span class="aside">${aside}</span>`:""}</h3>${body}</div>`;
 const xgcard=(key,href,title,p,sub)=>`<a class="card xg" href="#${href}" style="--c1:${XC[key][0]};--c2:${XC[key][1]}"><div class="xg-h"><span class="xic">${ic(XI[key],20)}</span>${title}</div>${gauge(p,XC[key][0],XC[key][1],title)}<div class="xg-s">${sub}</div></a>`;

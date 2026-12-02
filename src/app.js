@@ -457,9 +457,9 @@ VIEWS["docs-overview"]=()=>{const P=dashParts(),k=P.k,pc=P.tot?Math.round(P.upd/
    ${k("shield",t("Updated"),P.upd,`${pc}% ${t("of documents")}`,"up")}
    ${k("bell",t("Outdated"),P.tot-P.upd,`${100-pc}% ${t("of documents")}`,P.tot-P.upd?"down":"")}
    ${k("layers",t("Sections"),sections().length,`${S.docs.length} ${t("documents")}`)}`
-   :`${k("docs",t("Total documents"),PT.all,`${PT.closed} ${t("closed")} + ${PT.remaining} ${t("remaining")}`)}
-   ${k("shield",t("Closed"),PT.closed,t("already completed"),"up")}
-   ${k("bell",t("Remaining"),PT.remaining,`${PT.upd} ${t("updated")} · ${PT.out} ${t("outdated")}`,PT.out?"down":"")}
+   :`${k("docs",t("Total documents"),PT.all,`${PT.closed} ${t("closed")} + ${PT.remaining} ${t("in the app")}`)}
+   ${k("shield",t("Updated"),PT.done,`${PT.closed} ${t("closed")} + ${PT.upd} ${t("from the app")}`,"up")}
+   ${k("bell",t("Remaining"),PT.out,`${t("still outdated, of")} ${PT.remaining}`,PT.out?"down":"")}
    ${k("target",t("Completion"),Math.round(PT.pct*10)/10+"%",`(${PT.closed} + ${PT.upd}) / ${PT.all}`,"up")}`}</div>
    ${docCards()}
    <div class="grid g3e">${gz}${P.docd}${sb}</div><div class="grid g2e">${pam}${P.docCum}</div><div class="ov-full">${P.dtype}</div>`};
@@ -536,8 +536,8 @@ function trCharts(arr,key,o={}){const col=XC[key][0],cnt=s=>arr.filter(g=>g.stat
   return {donutCard,bars,leg:numLegend(sorted.map(g=>({n:String(g.no).padStart(2,"0"),t:g.title+(g.type?` (${t(g.type)})`:"")})))}}
 const xPct=v=>v==null?"—":Math.round(v)+"%";
 const XI={plan:"cal",docs:"docs",bsc:"layers",kpi:"target"};
-// PAM: the full register has more documents than the app tracks. Closed ones (already finished) count as done.
-const pamClosed=()=>S.docsClosed==null?223:+S.docsClosed||0;
+// PAM: 264 documents are already closed (updated) outside the app; the documents in the app come on top of them.
+const pamClosed=()=>S.docsClosed==null?264:+S.docsClosed||0;
 function pamTotals(){const n=S.docs.length,u=S.docs.filter(d=>d.status==="Updated").length,c=pamClosed(),all=c+n;return {closed:c,remaining:n,upd:u,out:n-u,all,done:c+u,pct:all?(c+u)/all*100:0}}
 const xcard=(key,title,aside,body,icon,cls)=>`<div class="card xcard ${cls||""}" style="--c1:${XC[key][0]};--c2:${XC[key][1]}"><h3><span class="xic">${ic(icon||XI[key],18)}</span>${title}${aside?`<span class="aside">${aside}</span>`:""}</h3>${body}</div>`;
 const xgcard=(key,href,title,p,sub)=>`<a class="card xg" href="#${href}" style="--c1:${XC[key][0]};--c2:${XC[key][1]}"><div class="xg-h"><span class="xic">${ic(XI[key],20)}</span>${title}</div>${gauge(p,XC[key][0],XC[key][1],title)}<div class="xg-s">${sub}</div></a>`;
