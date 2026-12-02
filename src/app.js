@@ -111,7 +111,7 @@ const Store={
   // Data lives in one document per section (bpp/plan, bpp/docs, bpp/bsc, bpp/kpi) plus bpp/log,
   // so Firestore rules can give each person only the sections they are allowed to see or edit.
   _last:{},
-  secData(st,k){return k==="plan"?{cycles:st.cycles}:k==="docs"?{docs:st.docs,docsTotal:st.docsTotal}:k==="log"?{log:st.log}:{[k]:st[k]}},
+  secData(st,k){return k==="plan"?{cycles:st.cycles}:k==="docs"?{docs:st.docs,docsLib:st.docsLib}:k==="log"?{log:st.log}:{[k]:st[k]}},
   async load(){
     if(this.mode==="firebase"){
       const col=this.db.collection("bpp"),out={version:2},keys=SECS.filter(k=>canView(k)).concat("log");this._last={};
@@ -175,7 +175,7 @@ const sprintHasData=n=>!!C().progress[n]&&Object.keys(C().progress[n]).length>0;
 function dueSprint(taskId){const f=findTask(taskId);if(!f.g)return 1;const m=f.g.tasks.length,N=sprints().length,i=f.g.tasks.indexOf(f.tk);return Math.min(N,Math.ceil((i+1)*N/m))}
 const needsJust=(n,taskId)=>{if(!sprintHasData(n))return false;const p=pv(n,taskId);return p.v!=null&&p.v<100&&dueSprint(taskId)<=n&&!String(p.j||"").trim()};
 function goalIcon(g){const s=g.title.toLowerCase();if(/reservoir/.test(s))return "tank";if(/gis/.test(s))return "pin";if(/climate/.test(s))return "leaf";if(/filter|variation/.test(s))return "filter";if(/register/.test(s))return "layers";if(/water|wastewater|nrw|wellfield/.test(s))return "drop";return "target"}
-const sections=()=>{const order=["Asset Planning","Asset Engineering","Asset Performance","RDI","SMAC"];const ex=[...new Set(S.docs.map(d=>d.section))];return order.filter(x=>ex.includes(x)).concat(ex.filter(x=>!order.includes(x)))};
+const sections=()=>{const order=["Asset Planning","Asset Engineering","Asset Performance","RDI","SMAC"];const ex=[...new Set(S.docs.map(d=>d.section).filter(Boolean))];return order.filter(x=>ex.includes(x)).concat(ex.filter(x=>!order.includes(x)))};
 const uniq=k=>[...new Set(S.docs.map(d=>d[k]).filter(Boolean))].sort();
 
 /* ================= rendering shell ================= */
@@ -395,7 +395,7 @@ function dashParts(){
   const ptab=`<div class="card"><h3>${t("Projects Status")} (${C().goals.length})<span class="aside">${t("Sprint")} ${n}${prev?` · ${t("trend vs. Sprint")} ${prev}`:""}</span></h3><div class="scrolly"><table class="pt"><colgroup><col style="width:30px"><col><col style="width:136px"><col style="width:108px"><col style="width:40px"></colgroup><thead><tr><th></th><th>${t("Project")}</th><th>${t("Progress")}</th><th>${t("Status")}</th><th>${t("Trend")}</th></tr></thead><tbody>${rows.map(r=>r.html).join("")}</tbody></table></div>
     <a class="btn sm" href="#plan" style="margin-top:12px;border:0;padding-inline-start:0">${t("View all projects")} →</a></div>`;
   const types={};DD.forEach(d=>{types[d.type]=types[d.type]||{n:0,o:0};types[d.type].n++;if(d.status!=="Updated")types[d.type].o++});
-  const TI={Format:"docs",Procedure:"layers",Guideline:"pin",Manual:"rep",Specification:"set",Policy:"shield"};
+  const TI={Format:"docs",Procedure:"layers",Guideline:"pin",Manual:"rep",Specification:"set",Policy:"shield","Standard Drawing":"bars","Work Instruction":"edit"};
   const dtype=`<div class="card"><h3>${t("PAM Documents by Type")}<span class="aside">${DS?esc(DS)+" · ":""}${tot} ${t("documents")}</span></h3><div class="rows">${Object.entries(types).sort((a,b)=>b[1].n-a[1].n).map(([ty,x])=>`<button class="rowtile light" data-dtype="${esc(ty)}">${ic(TI[ty]||"docs",20)}<span style="color:var(--navy);font-size:13.5px;font-weight:500;text-align:start">${esc(ty)}</span><b class="num">${x.n}</b><span>${x.o} ${t("outdated")}</span></button>`).join("")}</div></div>`;
   const SECC=["linear-gradient(135deg,#3A86E8,#1E5FC2)","linear-gradient(135deg,#3CAE62,#24894A)","linear-gradient(135deg,#D6AE57,#AE8433)","linear-gradient(135deg,#8E5CC8,#6B3FA8)","linear-gradient(135deg,#0B6B71,#01474D)","linear-gradient(135deg,#4E9AA8,#2C6E7A)"];
   const SECI=["cal","set","bars","target","shield","docs"];
@@ -458,8 +458,8 @@ VIEWS["docs-overview"]=()=>{const P=dashParts(),k=P.k,pc=P.tot?Math.round(P.upd/
    ${k("bell",t("Outdated"),P.tot-P.upd,`${100-pc}% ${t("of documents")}`,P.tot-P.upd?"down":"")}
    ${k("layers",t("Sections"),sections().length,`${S.docs.length} ${t("documents")}`)}`
    :`${k("docs",t("Total documents"),PT.all,t("PAM register"))}
-   ${k("shield",t("Closed"),PT.closed,`${PT.upd} ${t("updated in the app")}`,"up")}
-   ${k("bell",t("Remaining"),PT.remaining,t("still outdated in the app"),PT.out?"down":"")}
+   ${k("shield",t("Closed"),PT.closed,t("up to date"),"up")}
+   ${k("bell",t("Remaining"),PT.remaining,t("still outdated"),PT.out?"down":"")}
    ${k("target",t("Completion"),Math.round(PT.pct*10)/10+"%",`${PT.closed} / ${PT.all}`,"up")}`}</div>
    ${docCards()}
    <div class="grid g3e">${gz}${P.docd}${sb}</div><div class="grid g2e">${pam}${P.docCum}</div><div class="ov-full">${P.dtype}</div>`};
@@ -539,8 +539,11 @@ const XI={plan:"cal",docs:"docs",bsc:"layers",kpi:"target"};
 // PAM: the full register has more documents than the app tracks. Closed ones (already finished) count as done.
 // The PAM register holds 264 documents. Every document not still "Outdated" in the app counts as closed:
 // closed = total − outdated, remaining = outdated. Updating a document moves it from remaining to closed.
-const pamTotal=()=>S.docsTotal==null?264:+S.docsTotal||0;
-function pamTotals(){const n=S.docs.length,u=S.docs.filter(d=>d.status==="Updated").length,out=n-u,all=Math.max(pamTotal(),n),c=all-out;return {closed:c,base:all-n,remaining:out,upd:u,out,all,done:c,pct:all?c/all*100:0}}
+// Completion of the whole PAM register: every document in the app (the closed library documents plus the ones under review).
+function pamTotals(){const n=S.docs.length,u=S.docs.filter(d=>d.status==="Updated").length,out=n-u;return {closed:u,remaining:out,upd:u,out,all:n,done:u,pct:n?u/n*100:0}}
+// Adds the closed PAM library documents (src/pamlib.js) once; documents already in the app (same number) are kept as they are.
+function mergeLib(){const L=window.PAM_LIB||[];if(!L.length||!S.docs||S.docsLib===1)return false;const nm=x=>String(x||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+  const have=new Set(S.docs.map(d=>nm(d.number)).filter(Boolean)),ids=new Set(S.docs.map(d=>d.id));L.forEach(d=>{if(ids.has(d.id)||(d.number&&have.has(nm(d.number))))return;S.docs.push(clone(d))});S.docsLib=1;return true}
 const xcard=(key,title,aside,body,icon,cls)=>`<div class="card xcard ${cls||""}" style="--c1:${XC[key][0]};--c2:${XC[key][1]}"><h3><span class="xic">${ic(icon||XI[key],18)}</span>${title}${aside?`<span class="aside">${aside}</span>`:""}</h3>${body}</div>`;
 const xgcard=(key,href,title,p,sub)=>`<a class="card xg" href="#${href}" style="--c1:${XC[key][0]};--c2:${XC[key][1]}"><div class="xg-h"><span class="xic">${ic(XI[key],20)}</span>${title}</div>${gauge(p,XC[key][0],XC[key][1],title)}<div class="xg-s">${sub}</div></a>`;
 const xdonut=(key,title,segs,center,label,lg,icon)=>xcard(key,title,"",`<div class="xdn">${donut(segs,center,label,120)}${legend(lg)}</div>`,icon);
@@ -1201,9 +1204,6 @@ VIEWS.settings=()=>{
    <div class="card"><h3>${t("Connection")}</h3>${Store.mode==="firebase"?`<div class="note">${t("Connected to Firebase. Data is shared across devices.")}<br><span class="ltr">${esc((window.FIREBASE_CONFIG||{}).projectId)}</span></div>`:
      `<div class="note warn">${t("Preview mode. Data is saved in this browser only. Add your Firebase settings in firebase-config.js to go live with real logins.")}</div>`}
      <p style="font-size:13px;color:var(--mut)">${t("Signed in as")} <b class="ltr">${esc(Store.user.email)}</b></p></div>
-   ${isAdmin()?`<div class="card"><h3>${t("PAM Documentation")}<span class="aside">${t("Completion %")}</span></h3>
-     <div class="field"><label for="pamTotal">${t("Total documents in the PAM register")}</label><input class="in num" id="pamTotal" type="number" min="0" step="1" value="${pamTotal()}" style="max-width:160px"></div>
-     <p style="font-size:12.5px;color:var(--mut);margin:8px 0 0">${t("Closed = total − documents still outdated in the app. Completion = closed / total.")} <b class="ltr">${pamTotals().closed} / ${pamTotals().all} = ${Math.round(pamTotals().pct*10)/10}% · ${pamTotals().remaining} ${t("remaining")}</b></p></div>`:""}
    ${isAdmin()?`<div class="card"><h3>${t("Users & access")}${(UI.users||[]).filter(u=>u.status==="pending").length?`<span class="st warn">${(UI.users||[]).filter(u=>u.status==="pending").length} ${t("waiting")}</span>`:""}</h3>${usersHtml()}</div>
    <div class="card"><h3>${t("Backup")}</h3><div class="toolbar"><button class="btn" id="bkOut">${t("Download backup (.json)")}</button><label class="btn" for="bkIn">${t("Restore from backup")}</label><input type="file" id="bkIn" accept=".json" hidden></div>
      <div class="toolbar" style="margin-top:10px"><button class="btn danger" id="reset">${t("Reset to original data")}</button></div></div>`:""}
@@ -1258,10 +1258,9 @@ BIND.settings=()=>{
       if($("#ncCopy").checked)cy.goals=L.goals.map(g=>({id:id+"g"+g.no,no:g.no,title:g.title,dep:g.dep,tasks:g.tasks.map((x,i)=>({id:id+"g"+g.no+"."+(i+1),title:x.title}))}));
       S.cycles.push(cy);viewCycle(id);log(`${t("New cycle")}: ${cy.name}`,"ok");persist();render();return true})};
   const dc=$("#delCycle");if(dc)dc.onclick=()=>confirmBox(t("Delete")+" "+C().name+" "+t("and all its progress?"),()=>{const nm=C().name;S.cycles=S.cycles.filter(c=>c!==C());viewCycle(latestCycle().id);log(`${t("Cycle deleted")}: ${nm}`,"warn");persist();render()});
-  const pcl=$("#pamTotal");if(pcl)pcl.onchange=()=>{const v=Math.max(0,Math.round(+pcl.value||0));S.docsTotal=v;log(`${t("PAM register total")}: ${v}`);persist();render()};
   if(isAdmin()){$("#bkOut").onclick=()=>download(new Blob([JSON.stringify(S,null,1)],{type:"application/json"}),`bpp-backup-${today()}.json`);
   $("#bkIn").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=migrate(JSON.parse(await f.text()));if(!d||!d.cycles||!d.docs)throw new Error("bad");confirmBox(t("Replace all current data with this backup?"),()=>{S=d;viewCycle(latestCycle().id);log(t("Restored from backup"),"warn");persist();render()})}catch(x){toast(t("This is not a valid backup file."))}};
-  $("#reset").onclick=()=>confirmBox(t("Reset all data to the original Word and Excel files? Your changes will be lost."),()=>{S=migrate(clone(window.SEED));viewCycle(latestCycle().id);log(t("Data reset to original files"),"warn");persist();render()});}
+  $("#reset").onclick=()=>confirmBox(t("Reset all data to the original Word and Excel files? Your changes will be lost."),()=>{S=migrate(clone(window.SEED));mergeLib();viewCycle(latestCycle().id);log(t("Data reset to original files"),"warn");persist();render()});}
 };
 
 /* ================= modal ================= */
@@ -1304,6 +1303,7 @@ async function boot(){
   try{S=await Store.load()}catch(e){console.error(e);S=null;$("#root").innerHTML=`<div style="max-width:560px;margin:80px auto;padding:0 16px"><div class="card"><h3>${t("Could not open the data")}</h3><div class="note bad">${esc(fbMsg(e))}</div><div class="toolbar" style="margin-top:14px"><button class="btn pri" onclick="location.reload()">${t("Try again")}</button></div></div></div>`;return}
   const seed=migrate(clone(window.SEED));if(!S.cycles||!S.cycles.length)S.cycles=seed.cycles;if(!S.docs)S.docs=canView("docs")?[]:seed.docs;if(!S.log)S.log=[];
   S=migrate(S);
+  if(canView("docs")&&mergeLib()&&canEdit("docs")){log(`${t("PAM library documents added")}: ${S.docs.filter(d=>d.lib).length}`);persist()}
   viewCycle(latestCycle().id);
   if(!SECS.some(canView)){S=null;renderWaiting("nosec");return}
   if(!canSee(UI.view))UI.view=homeView();render()}
