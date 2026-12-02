@@ -12,6 +12,7 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{background:var(--bg);color:var(--fg);font-family:var(--f);font-size:14px;line-height:1.45}
 html[dir="rtl"] body{font-family:var(--f-ar)}
 button,input,select,textarea{font:inherit;color:inherit}
