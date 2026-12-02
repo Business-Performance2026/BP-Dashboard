@@ -29,6 +29,7 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{background:var(--bg);color:var(--fg);font-family:var(--f);font-size:14px;line-height:1.45}
 html[dir="rtl"] body{font-family:var(--f-ar)}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -543,6 +544,45 @@ a.xg:hover{transform:translateY(-2px)}
 @media print{.backlink,.hlinks,.hcards,.hhead{display:none}}
 
 </style>
+<script>/* mobile.js */
+/* Phone behaviour: no zoom, and the phone layout even when the browser asks for the desktop site. */
+(function(){
+  var html=document.documentElement;
+  var touch=("ontouchstart" in window)||(navigator.maxTouchPoints>0)||(window.matchMedia&&matchMedia("(pointer:coarse)").matches);
+  var shortSide=Math.min(screen.width,screen.height);
+  var phone=touch&&shortSide<=900;
+  window.BPP_PHONE=phone;
+  // Zoom off: the viewport tag, double-tap (touch-action in CSS) and iOS pinch gestures.
+  var vp=document.querySelector('meta[name=viewport]');
+  if(vp)vp.setAttribute("content","width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover");
+  ["gesturestart","gesturechange","gestureend"].forEach(function(n){document.addEventListener(n,function(e){e.preventDefault()},{passive:false})});
+  document.addEventListener("touchmove",function(e){if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});
+  if(!phone)return;
+  // "Desktop site" gives a ~980px wide page on a phone. Scale it back to the screen width and
+  // switch the width-based CSS rules as if the page were as wide as the screen.
+  function screenW(){var a=(screen.orientation&&screen.orientation.angle)||window.orientation||0,land=Math.abs(a)===90;return land?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height)}
+  function rules(cb){for(var i=0;i<document.styleSheets.length;i++){var r;try{r=document.styleSheets[i].cssRules}catch(e){continue}if(!r)continue;for(var j=0;j<r.length;j++){if(r[j].media&&r[j].cssRules)cb(r[j])}}}
+  function fit(){
+    html.style.zoom="";var vw=html.clientWidth,sw=screenW(),forced=vw>sw*1.15;
+    html.classList.toggle("desk-on-phone",forced);
+    if(forced)html.style.zoom=String(vw/sw);
+    rules(function(m){
+      if(m._o==null)m._o=m.media.mediaText;
+      var o=m._o;if(!/(max|min)-width/.test(o)||/print/.test(o))return;
+      var t=o;
+      if(forced){var ok=true,x;var re=/(max|min)-width\s*:\s*(\d+)px/g;while((x=re.exec(o))){var n=+x[2];if(x[1]==="max"&&sw>n)ok=false;if(x[1]==="min"&&sw<n)ok=false}t=ok?"all":"not all"}
+      if(m.media.mediaText!==t)m.media.mediaText=t});
+    // vh units are not scaled by zoom, so give them the real screen height.
+    var vh=window.innerHeight/(forced?vw/sw:1)/100;
+    eachStyle(function(r){if(!r._vh){r._vh={};["height","min-height","max-height"].forEach(function(k){var v=r.style.getPropertyValue(k);if(/vh/.test(v))r._vh[k]=v})}
+      for(var k in r._vh){var o=r._vh[k];r.style.setProperty(k,forced?o.replace(/(\d+(?:\.\d+)?)vh/g,function(_,n){return (n*vh).toFixed(1)+"px"}):o)}});
+  }
+  function eachStyle(cb){function w(list){for(var j=0;j<list.length;j++){var r=list[j];if(r.style)cb(r);if(r.cssRules)w(r.cssRules)}}for(var i=0;i<document.styleSheets.length;i++){var l;try{l=document.styleSheets[i].cssRules}catch(e){continue}if(l)w(l)}}
+  window.addEventListener("resize",fit);window.addEventListener("orientationchange",function(){setTimeout(fit,250)});
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",fit);else fit();
+})();
+
+</script>
 </head>
 <body>
 <div id="root"></div>
@@ -3964,7 +4004,7 @@ const AR={
 "12-Week Plan Reports":"تقارير خطة 12 أسبوع","PAM Reports":"تقارير وثائق PAM",
 "All projects, tasks and sprint progress":"كل المشاريع والمهام وإنجاز السبرنتات","Word sprint report":"تقرير السبرنت (Word)","CEO sprint form, cycle summary":"نموذج الرئيس التنفيذي، ملخص الدورة","All documents":"كل الوثائق","Master Excel":"ملف Excel الرئيسي","Status report, master Excel":"تقرير الحالة، ملف Excel الرئيسي","Accurate reports, export to PDF and Excel":"تقارير دقيقة، تصدير PDF و Excel",
 "documents completed":"وثيقة منجزة","Closed":"مقفلة","closed":"مقفلة","Remaining":"المتبقية","remaining":"متبقية","Completion":"نسبة الإنجاز","Completion %":"نسبة الإنجاز","Total documents":"إجمالي الوثائق","already completed":"منجزة سابقاً","Closed documents (already completed, not in the app)":"الوثائق المقفلة (منجزة سابقاً وغير موجودة في البرنامج)","Completion = (closed + updated) / (closed + documents in the app).":"نسبة الإنجاز = (المقفلة + المحدثة) ÷ (المقفلة + وثائق البرنامج).","PAM closed documents":"وثائق PAM المقفلة",
-"PAM register":"سجل وثائق PAM","updated in the app":"تم تحديثها في البرنامج","still outdated in the app":"غير محدثة في البرنامج","Total documents in the PAM register":"إجمالي وثائق سجل PAM","Closed = total − documents still outdated in the app. Completion = closed / total.":"المقفلة = الإجمالي − الوثائق غير المحدثة في البرنامج. نسبة الإنجاز = المقفلة ÷ الإجمالي.","PAM register total":"إجمالي سجل PAM","up to date":"محدّثة","still outdated":"غير محدّثة","PAM library documents added":"أضيفت وثائق مكتبة PAM","Standard Drawing":"رسومات قياسية","Work Instruction":"تعليمات عمل"
+"PAM register":"سجل وثائق PAM","updated in the app":"تم تحديثها في البرنامج","still outdated in the app":"غير محدثة في البرنامج","Total documents in the PAM register":"إجمالي وثائق سجل PAM","Closed = total − documents still outdated in the app. Completion = closed / total.":"المقفلة = الإجمالي − الوثائق غير المحدثة في البرنامج. نسبة الإنجاز = المقفلة ÷ الإجمالي.","PAM register total":"إجمالي سجل PAM","up to date":"محدّثة","still outdated":"غير محدّثة","PAM library documents added":"أضيفت وثائق مكتبة PAM","Standard Drawing":"رسومات قياسية","Work Instruction":"تعليمات عمل","Press back again to exit":"اضغط رجوع مرة ثانية للخروج"
 };
 let cur="en";
 const t=s=>cur==="ar"?(AR[s]!=null?AR[s]:s):s;
@@ -5284,6 +5324,13 @@ async function boot(){
   if(!SECS.some(canView)){S=null;renderWaiting("nosec");return}
   if(!canSee(UI.view))UI.view=homeView();render()}
 window.addEventListener("hashchange",route);
+// Phone back button: goes back page by page as usual; on the first page, a second press within 2 seconds exits.
+if(window.BPP_PHONE&&history.pushState){let lastBack=0;const here=()=>location.href;
+  try{history.replaceState({bppRoot:1},"",here());history.pushState({bppApp:1},"",here())}catch(e){}
+  window.addEventListener("popstate",e=>{if(!(e.state&&e.state.bppRoot))return;
+    if($("#modal-root").innerHTML){closeModal();history.pushState({bppApp:1},"",here());return}
+    const now=Date.now();if(now-lastBack<2000){history.back();return}
+    lastBack=now;toast(t("Press back again to exit"));history.pushState({bppApp:1},"",here())})}
 (async()=>{
   try{await Store.init()}catch(e){console.error(e);toast("Firebase could not load. Using preview mode.")}
   Store.onAuth(async u=>{if(u){await boot()}else{S=null;render()}});

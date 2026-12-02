@@ -1308,6 +1308,13 @@ async function boot(){
   if(!SECS.some(canView)){S=null;renderWaiting("nosec");return}
   if(!canSee(UI.view))UI.view=homeView();render()}
 window.addEventListener("hashchange",route);
+// Phone back button: goes back page by page as usual; on the first page, a second press within 2 seconds exits.
+if(window.BPP_PHONE&&history.pushState){let lastBack=0;const here=()=>location.href;
+  try{history.replaceState({bppRoot:1},"",here());history.pushState({bppApp:1},"",here())}catch(e){}
+  window.addEventListener("popstate",e=>{if(!(e.state&&e.state.bppRoot))return;
+    if($("#modal-root").innerHTML){closeModal();history.pushState({bppApp:1},"",here());return}
+    const now=Date.now();if(now-lastBack<2000){history.back();return}
+    lastBack=now;toast(t("Press back again to exit"));history.pushState({bppApp:1},"",here())})}
 (async()=>{
   try{await Store.init()}catch(e){console.error(e);toast("Firebase could not load. Using preview mode.")}
   Store.onAuth(async u=>{if(u){await boot()}else{S=null;render()}});
