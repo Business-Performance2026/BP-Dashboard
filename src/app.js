@@ -111,7 +111,7 @@ const Store={
   // Data lives in one document per section (bpp/plan, bpp/docs, bpp/bsc, bpp/kpi) plus bpp/log,
   // so Firestore rules can give each person only the sections they are allowed to see or edit.
   _last:{},
-  secData(st,k){return k==="plan"?{cycles:st.cycles}:k==="docs"?{docs:st.docs,docsClosed:st.docsClosed}:k==="log"?{log:st.log}:{[k]:st[k]}},
+  secData(st,k){return k==="plan"?{cycles:st.cycles}:k==="docs"?{docs:st.docs,docsTotal:st.docsTotal}:k==="log"?{log:st.log}:{[k]:st[k]}},
   async load(){
     if(this.mode==="firebase"){
       const col=this.db.collection("bpp"),out={version:2},keys=SECS.filter(k=>canView(k)).concat("log");this._last={};
@@ -449,7 +449,7 @@ VIEWS["docs-overview"]=()=>{const P=dashParts(),k=P.k,pc=P.tot?Math.round(P.upd/
   const card=(title,aside,body,icon)=>xcard("docs",title,aside,body,icon);
   const PT=pamTotals();
   const gz=P.DS?`<div class="card xg" style="--c1:${col[0]};--c2:${col[1]}"><div class="xg-h"><span class="xic">${ic("docs",20)}</span>${t("Updated")}<span class="aside">${esc(P.DS)}</span></div>`+gauge(P.tot?P.upd/P.tot*100:0,col[0],col[1],t("Updated"))+`<div class="xg-s"><b>${P.upd}</b> / ${P.tot} ${t("documents updated")}</div></div>`
-   :`<div class="card xg" style="--c1:${col[0]};--c2:${col[1]}"><div class="xg-h"><span class="xic">${ic("docs",20)}</span>${t("Completion")}<span class="aside">${t("All documents")}</span></div>`+gauge(PT.pct,col[0],col[1],t("Completion"))+`<div class="xg-s">(<b>${PT.closed}</b> ${t("closed")} + <b>${PT.upd}</b> ${t("updated")}) / ${PT.all}</div></div>`;
+   :`<div class="card xg" style="--c1:${col[0]};--c2:${col[1]}"><div class="xg-h"><span class="xic">${ic("docs",20)}</span>${t("Completion")}<span class="aside">${t("All documents")}</span></div>`+gauge(PT.pct,col[0],col[1],t("Completion"))+`<div class="xg-s"><b>${PT.closed}</b> ${t("closed")} / ${PT.all} · <b>${PT.remaining}</b> ${t("remaining")}</div></div>`;
   const sb=card(`${t("PAM Documentation")} – ${t("by section")}`,t("updated / total"),secBars(S.docs),"layers");
   const secs=sections(),mx=Math.max(4,Math.ceil(Math.max(1,...secs.map(s=>S.docs.filter(d=>d.section===s).length))/4)*4);
   const pam=card(`${t("PAM Documents")} – ${t("by section")}`,t("updated / total"),bars3d(secs.map(s=>{const a=S.docs.filter(d=>d.section===s),u=a.filter(d=>d.status==="Updated").length;return {x:s,segs:[{v:u,c:"#2E9E44"},{v:a.length-u,c:col[0]}],txt:`${u}/${a.length}`}}),{max:mx,unit:"",h:240,rot:true})+legend([[t("Updated"),"#2E9E44"],[t("Outdated"),col[0]]]),"bars");
@@ -457,10 +457,10 @@ VIEWS["docs-overview"]=()=>{const P=dashParts(),k=P.k,pc=P.tot?Math.round(P.upd/
    ${k("shield",t("Updated"),P.upd,`${pc}% ${t("of documents")}`,"up")}
    ${k("bell",t("Outdated"),P.tot-P.upd,`${100-pc}% ${t("of documents")}`,P.tot-P.upd?"down":"")}
    ${k("layers",t("Sections"),sections().length,`${S.docs.length} ${t("documents")}`)}`
-   :`${k("docs",t("Total documents"),PT.all,`${PT.closed} ${t("closed")} + ${PT.remaining} ${t("remaining")}`)}
-   ${k("shield",t("Closed"),PT.closed,t("already completed"),"up")}
-   ${k("bell",t("Remaining"),PT.remaining,`${PT.upd} ${t("updated")} · ${PT.out} ${t("outdated")}`,PT.out?"down":"")}
-   ${k("target",t("Completion"),Math.round(PT.pct*10)/10+"%",`(${PT.closed} + ${PT.upd}) / ${PT.all}`,"up")}`}</div>
+   :`${k("docs",t("Total documents"),PT.all,t("PAM register"))}
+   ${k("shield",t("Closed"),PT.closed,`${PT.upd} ${t("updated in the app")}`,"up")}
+   ${k("bell",t("Remaining"),PT.remaining,t("still outdated in the app"),PT.out?"down":"")}
+   ${k("target",t("Completion"),Math.round(PT.pct*10)/10+"%",`${PT.closed} / ${PT.all}`,"up")}`}</div>
    ${docCards()}
    <div class="grid g3e">${gz}${P.docd}${sb}</div><div class="grid g2e">${pam}${P.docCum}</div><div class="ov-full">${P.dtype}</div>`};
 function docCards(){const col=XC.docs;
@@ -537,8 +537,10 @@ function trCharts(arr,key,o={}){const col=XC[key][0],cnt=s=>arr.filter(g=>g.stat
 const xPct=v=>v==null?"—":Math.round(v)+"%";
 const XI={plan:"cal",docs:"docs",bsc:"layers",kpi:"target"};
 // PAM: the full register has more documents than the app tracks. Closed ones (already finished) count as done.
-const pamClosed=()=>S.docsClosed==null?223:+S.docsClosed||0;
-function pamTotals(){const n=S.docs.length,u=S.docs.filter(d=>d.status==="Updated").length,c=pamClosed(),all=c+n;return {closed:c,remaining:n,upd:u,out:n-u,all,done:c+u,pct:all?(c+u)/all*100:0}}
+// The PAM register holds 264 documents. Every document not still "Outdated" in the app counts as closed:
+// closed = total − outdated, remaining = outdated. Updating a document moves it from remaining to closed.
+const pamTotal=()=>S.docsTotal==null?264:+S.docsTotal||0;
+function pamTotals(){const n=S.docs.length,u=S.docs.filter(d=>d.status==="Updated").length,out=n-u,all=Math.max(pamTotal(),n),c=all-out;return {closed:c,base:all-n,remaining:out,upd:u,out,all,done:c,pct:all?c/all*100:0}}
 const xcard=(key,title,aside,body,icon,cls)=>`<div class="card xcard ${cls||""}" style="--c1:${XC[key][0]};--c2:${XC[key][1]}"><h3><span class="xic">${ic(icon||XI[key],18)}</span>${title}${aside?`<span class="aside">${aside}</span>`:""}</h3>${body}</div>`;
 const xgcard=(key,href,title,p,sub)=>`<a class="card xg" href="#${href}" style="--c1:${XC[key][0]};--c2:${XC[key][1]}"><div class="xg-h"><span class="xic">${ic(XI[key],20)}</span>${title}</div>${gauge(p,XC[key][0],XC[key][1],title)}<div class="xg-s">${sub}</div></a>`;
 const xdonut=(key,title,segs,center,label,lg,icon)=>xcard(key,title,"",`<div class="xdn">${donut(segs,center,label,120)}${legend(lg)}</div>`,icon);
@@ -571,7 +573,7 @@ VIEWS.dashboard=()=>{
   const bs=BSC_STATUSES,cnt=(a,s)=>a.filter(g=>g.status===s).length;
   const donuts=`<div class="grid g4d">
    ${dn("plan",`${t("12-Week Plan")} · ${t("Projects")}`,[["#2E9E44",st.done],["#2F80ED",st.ok],["#E8821E",st.warn],["#D23B2E",st.bad]],c.goals.length,t("Projects"),[[t("Completed"),"#2E9E44",st.done],[t("On Track"),"#2F80ED",st.ok],[t("At Risk"),"#E8821E",st.warn],[t("Delayed"),"#D23B2E",st.bad]])}
-   ${dn("docs",t("PAM Documentation"),[["#1F7A35",PT.closed],["#3CAE62",upd],[XC.docs[0],docs.length-upd]],PT.all,t("documents"),[[t("Closed"),"#1F7A35",PT.closed],[t("Updated"),"#3CAE62",upd],[t("Outdated"),XC.docs[0],docs.length-upd]])}
+   ${dn("docs",t("PAM Documentation"),[["#2E9E44",PT.closed],[XC.docs[0],PT.remaining]],PT.all,t("documents"),[[t("Closed"),"#2E9E44",PT.closed],[t("Remaining"),XC.docs[0],PT.remaining]])}
    ${dn("bsc","BSC",bs.map(s=>[ST_COL[s]||XC.bsc[0],cnt(B,s)]),B.length,t("goals"),bs.map(s=>[t(s),ST_COL[s]||XC.bsc[0],cnt(B,s)]))}
    ${dn("kpi",t("KPIs & Initiatives"),[[XC.kpi[0],K.filter(g=>g.type==="KPI").length],[shade(XC.kpi[0],-.35),K.filter(g=>g.type==="Initiative").length]],K.length,t("items"),[["KPIs",XC.kpi[0],K.filter(g=>g.type==="KPI").length],[t("Initiatives"),shade(XC.kpi[0],-.35),K.filter(g=>g.type==="Initiative").length],[t("Completed"),"#2E9E44",cnt(K,"Completed")]])}</div>`;
   // per-item 3D bars
@@ -1200,8 +1202,8 @@ VIEWS.settings=()=>{
      `<div class="note warn">${t("Preview mode. Data is saved in this browser only. Add your Firebase settings in firebase-config.js to go live with real logins.")}</div>`}
      <p style="font-size:13px;color:var(--mut)">${t("Signed in as")} <b class="ltr">${esc(Store.user.email)}</b></p></div>
    ${isAdmin()?`<div class="card"><h3>${t("PAM Documentation")}<span class="aside">${t("Completion %")}</span></h3>
-     <div class="field"><label for="pamClosed">${t("Closed documents (already completed, not in the app)")}</label><input class="in num" id="pamClosed" type="number" min="0" step="1" value="${pamClosed()}" style="max-width:160px"></div>
-     <p style="font-size:12.5px;color:var(--mut);margin:8px 0 0">${t("Completion = (closed + updated) / (closed + documents in the app).")} <b class="ltr">(${pamTotals().closed} + ${pamTotals().upd}) / ${pamTotals().all} = ${Math.round(pamTotals().pct*10)/10}%</b></p></div>`:""}
+     <div class="field"><label for="pamTotal">${t("Total documents in the PAM register")}</label><input class="in num" id="pamTotal" type="number" min="0" step="1" value="${pamTotal()}" style="max-width:160px"></div>
+     <p style="font-size:12.5px;color:var(--mut);margin:8px 0 0">${t("Closed = total − documents still outdated in the app. Completion = closed / total.")} <b class="ltr">${pamTotals().closed} / ${pamTotals().all} = ${Math.round(pamTotals().pct*10)/10}% · ${pamTotals().remaining} ${t("remaining")}</b></p></div>`:""}
    ${isAdmin()?`<div class="card"><h3>${t("Users & access")}${(UI.users||[]).filter(u=>u.status==="pending").length?`<span class="st warn">${(UI.users||[]).filter(u=>u.status==="pending").length} ${t("waiting")}</span>`:""}</h3>${usersHtml()}</div>
    <div class="card"><h3>${t("Backup")}</h3><div class="toolbar"><button class="btn" id="bkOut">${t("Download backup (.json)")}</button><label class="btn" for="bkIn">${t("Restore from backup")}</label><input type="file" id="bkIn" accept=".json" hidden></div>
      <div class="toolbar" style="margin-top:10px"><button class="btn danger" id="reset">${t("Reset to original data")}</button></div></div>`:""}
@@ -1256,7 +1258,7 @@ BIND.settings=()=>{
       if($("#ncCopy").checked)cy.goals=L.goals.map(g=>({id:id+"g"+g.no,no:g.no,title:g.title,dep:g.dep,tasks:g.tasks.map((x,i)=>({id:id+"g"+g.no+"."+(i+1),title:x.title}))}));
       S.cycles.push(cy);viewCycle(id);log(`${t("New cycle")}: ${cy.name}`,"ok");persist();render();return true})};
   const dc=$("#delCycle");if(dc)dc.onclick=()=>confirmBox(t("Delete")+" "+C().name+" "+t("and all its progress?"),()=>{const nm=C().name;S.cycles=S.cycles.filter(c=>c!==C());viewCycle(latestCycle().id);log(`${t("Cycle deleted")}: ${nm}`,"warn");persist();render()});
-  const pcl=$("#pamClosed");if(pcl)pcl.onchange=()=>{const v=Math.max(0,Math.round(+pcl.value||0));S.docsClosed=v;log(`${t("PAM closed documents")}: ${v}`);persist();render()};
+  const pcl=$("#pamTotal");if(pcl)pcl.onchange=()=>{const v=Math.max(0,Math.round(+pcl.value||0));S.docsTotal=v;log(`${t("PAM register total")}: ${v}`);persist();render()};
   if(isAdmin()){$("#bkOut").onclick=()=>download(new Blob([JSON.stringify(S,null,1)],{type:"application/json"}),`bpp-backup-${today()}.json`);
   $("#bkIn").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=migrate(JSON.parse(await f.text()));if(!d||!d.cycles||!d.docs)throw new Error("bad");confirmBox(t("Replace all current data with this backup?"),()=>{S=d;viewCycle(latestCycle().id);log(t("Restored from backup"),"warn");persist();render()})}catch(x){toast(t("This is not a valid backup file."))}};
   $("#reset").onclick=()=>confirmBox(t("Reset all data to the original Word and Excel files? Your changes will be lost."),()=>{S=migrate(clone(window.SEED));viewCycle(latestCycle().id);log(t("Data reset to original files"),"warn");persist();render()});}
