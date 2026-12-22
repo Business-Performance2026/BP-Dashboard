@@ -84,7 +84,7 @@ const AR={
 "new":"جديدة",
 "Other cycle no.":"رقم دورة آخر",
 "The cycle number was not found in the file title. Check the cycle above before saving.":"ما لقيت رقم الدورة في عنوان الملف. تأكد من الدورة فوق قبل الحفظ.",
-"The file is cumulative: every sprint table in it is saved at once. Pick a sprint to see its changes.":"الملف تراكمي: كل جداول السبرنتات فيه تنحفظ مرة وحدة. اختر سبرنت لتشوف تغييراته.",
+"The file is cumulative: every sprint table with progress in it is saved at once, and blank ones are left empty. Pick a sprint to see its changes.":"الملف تراكمي: كل جداول السبرنتات اللي فيها نسب تنحفظ مرة وحدة، والفاضية تبقى فاضية. اختر سبرنت لتشوف تغييراته.","Blank in the file":"فاضي في الملف","Sprint dates and cycle details will be updated from the file.":"تواريخ السبرنتات وبيانات الدورة بتتحدث من الملف.",
 "new cycle created":"تم إنشاء دورة جديدة",
 "The cumulative sprint progress form. The cycle number is read from the title, and every 'Sprint -N Execution Progress Report' table is saved. A new cycle is created automatically.":"نموذج إنجاز السبرنتات التراكمي. يُقرأ رقم الدورة من العنوان وتنحفظ كل جداول 'Sprint -N Execution Progress Report'، والدورة الجديدة تنشأ تلقائيا.",
 "Import file":"استيراد ملف",
