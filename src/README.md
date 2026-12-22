@@ -27,6 +27,6 @@
 
 ## Rules used
 - Project average = mean of its task percentages (tasks marked `-` are not counted).
-- Sprint target = sprint number ÷ 6.
+- Sprint target = sprint number ÷ number of sprints in the cycle (Cycle 8 has 6 two-week sprints, Cycle 10 has 4 three-week sprints; the import works this out from the dates in the Word file).
 - Status: Completed (100%), On Track (≥ target), At Risk (up to 10 points below), Delayed (more than 10 points below).
 - A goal's tasks are spread across the sprints (6 tasks = one per sprint). A task that is due by the selected sprint and not complete needs a justification of delay.

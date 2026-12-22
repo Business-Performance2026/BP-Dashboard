@@ -157,10 +157,16 @@ function migrate(d){
 }
 const sprints=()=>C().sprints;
 function defaultSprint(){const sp=sprints();if(!sp.length)return 1;
-  if(isLatest()){const d=today();if(d<=sp[sp.length-1].due&&d>=sp[0].start){for(const s of sp){if(d<=s.due)return s.n}}}
+  if(isLatest()){const d=today();if(d<=sp[sp.length-1].due&&d>=sp[0].start){for(const s of sp){if(d<=s.due){if(sprintHasData(s.n))return s.n;break}}}}
+  // the running sprint has no numbers yet: open the last reported one instead of an empty page
   const withData=sp.filter(s=>sprintHasData(s.n));if(withData.length)return withData[withData.length-1].n;
   const d=today();for(const s of sp){if(d<=s.due)return s.n}return sp[sp.length-1].n}
 function viewCycle(id){UI.cycle=id;UI.sprint=defaultSprint();UI.rep.sprint=null;UI.open={};}
+// sprint to submit next: the first one of the latest cycle that is still open, else the selected one
+const nextSub=n=>(isLatest()&&sprints().find(s=>s.due&&s.due>=today()))||sprints().find(s=>s.n===n);
+// weeks a sprint covers, counted from the start of the cycle (2-week and 3-week sprints)
+function sprintWeeks(s){const a=sprints()[0].start,w=d=>Math.floor(Math.round((new Date(d+"T00:00:00")-new Date(a+"T00:00:00"))/864e5)/7),i=sprints().indexOf(s),f=w(s.start)+1,l=w(s.due);
+  return f>0&&l>=f?[f,l]:[i*2+1,i*2+2]}
 const target=n=>n/sprints().length*100;
 function pv(n,taskId){const p=C().progress[n]&&C().progress[n][taskId];return p||{v:0,j:""}}
 function goalAvg(g,n){const vals=g.tasks.map(tk=>pv(n,tk.id).v).filter(v=>v!=null);if(!vals.length)return null;return vals.reduce((a,b)=>a+b,0)/vals.length}
@@ -369,20 +375,20 @@ function dashParts(){
   const DS=UI.docF.section,DD=DS?S.docs.filter(d=>d.section===DS):S.docs;
   const upd=DD.filter(d=>d.status==="Updated").length,tot=DD.length;
   const sp=sprints().find(s=>s.n===n);
-  const diff=cur-tg;
+  const ns=nextSub(n),diff=cur-tg;
   const k=(icon,lab,val,sub,cls)=>`<div class="card kc"><span class="ki">${ic(icon,54)}</span><div style="min-width:0"><div class="lab">${lab}</div><div class="val num">${val}</div><div class="sub ${cls||""}">${sub}</div></div></div>`;
   const kpis=`<div class="grid g4">
    ${k("target",t("Overall Progress"),fmt(cur),`${diff>=-0.05?"▲":"▼"} ${Math.abs(diff).toFixed(1)} ${t("pts vs. target")} ${fmt(tg)}`,diff>=-0.05?"up":"down")}
    ${k("layers",t("Projects"),C().goals.length,`${onTrack} ${t("On Track")} | ${st.bad} ${t("Delayed")} | ${st.warn} ${t("At Risk")}`)}
    ${k("docs",DS?esc(DS):t("PAM Documents"),tot,`${upd} ${t("Updated")} | ${tot-upd} ${t("Outdated")}`)}
-   ${k("cal",t("Next Submission"),`<span style="font-size:24px">${esc(sp.deadline.replace(/ \d{4}$/,""))}</span>`,`${t("Sprint")} ${n} ${t("report")} · CEO ${esc(sp.ceo)}`)}</div>`;
+   ${k("cal",t("Next Submission"),`<span style="font-size:24px">${esc(ns.deadline.replace(/ \d{4}$/,""))}</span>`,`${t("Sprint")} ${ns.n} ${t("report")} · CEO ${esc(ns.ceo)}`)}</div>`;
   // task breakdown
   const cnt={done:0,prog:0,ns:0,na:0};C().goals.forEach(g=>g.tasks.forEach(tk=>{const v=pv(n,tk.id).v;if(v==null)cnt.na++;else if(v>=100)cnt.done++;else if(v>0)cnt.prog++;else cnt.ns++}));
   const cyc=`<div class="card"><h3>${esc(C().name)} – ${t("Progress")}<span class="aside">${t("Sprint")} ${n}</span></h3><div class="donutrow">${donut([["#2E9E44",cnt.done],["#3D86E6",cnt.prog],["#E8821E",cnt.ns],["#9AA6BA",cnt.na]],fmt(cur),t("Overall"))}
     <div class="lg"><div><i style="background:#2E9E44"></i>${t("Completed tasks")}<b class="num">${cnt.done}</b></div><div><i style="background:#3D86E6"></i>${t("In progress")}<b class="num">${cnt.prog}</b></div><div><i style="background:#E8821E"></i>${t("Not started")}<b class="num">${cnt.ns}</b></div><div><i style="background:#9AA6BA"></i>${t("Not applicable")}<b class="num">${cnt.na}</b></div></div></div></div>`;
   const N=sprints().length,curIdx=sprints().findIndex(s=>s.n===n);
-  const chev=`<div class="card"><h3>${t("Sprint Timeline")} (${N} ${t("Sprints")} – ${N*2} ${t("Weeks")})</h3><div class="chev"><span class="flag" style="left:${lang==="ar"?100-((curIdx+.5)/N)*100:((curIdx+.5)/N)*100}%">${t("Selected Sprint")}</span>
-    ${sprints().map((s,i)=>{const has=sprintHasData(s.n);const cls=s.n===n?"cur":(has&&s.n<n?"done":(has?"done":"next"));return `<button data-sp="${s.n}" class="${cls}" title="${t("Sprint")} ${s.n}"><b>S${s.n}</b><small>W${i*2+1}–W${i*2+2}</small><strong class="num">${has?fmt(cycleAvg(s.n)):"—"}</strong></button>`}).join("")}</div>
+  const chev=`<div class="card"><h3>${t("Sprint Timeline")} (${N} ${t("Sprints")} – ${sprintWeeks(sprints()[N-1])[1]} ${t("Weeks")})</h3><div class="chev"><span class="flag" style="left:${lang==="ar"?100-((curIdx+.5)/N)*100:((curIdx+.5)/N)*100}%">${t("Selected Sprint")}</span>
+    ${sprints().map((s,i)=>{const has=sprintHasData(s.n);const cls=s.n===n?"cur":(has&&s.n<n?"done":(has?"done":"next"));return `<button data-sp="${s.n}" class="${cls}" title="${t("Sprint")} ${s.n}"><b>S${s.n}</b><small>W${sprintWeeks(s).join("–W")}</small><strong class="num">${has?fmt(cycleAvg(s.n)):"—"}</strong></button>`}).join("")}</div>
     <div class="chevfoot">${sprints().map(s=>`<span>${s.n===n?`<b style="color:#1E63C8">${t("Due")} ${esc(fmtDate(s.due))}</b>`:(sprintHasData(s.n)?`<b style="color:#24903A">✓ ${t("Has data")}</b>`:"🔒 "+esc(fmtDate(s.start)))}</span>`).join("")}</div>
     <div style="font-size:12px;color:var(--mut);margin-top:10px">${t("Cumulative average of all projects at the end of each sprint. Click a sprint to view it.")}</div></div>`;
   const docd=`<div class="card"><h3>${t("PAM Documentation Status")}${DS?`<span class="aside">${esc(DS)}</span>`:""}</h3><div class="donutrow">${donut([["#2E9E44",upd],["#E8821E",tot-upd]],Math.round(upd/(tot||1)*100)+"%",t("Updated"))}
@@ -422,7 +428,7 @@ function dashParts(){
     pts.forEach((p,i)=>{if(i===NW||i===0||pts[i-1][1]!==p[1])g+=`<circle cx="${x(p[0])}" cy="${y(p[1])}" r="3.6" fill="#fff" stroke="#24903A" stroke-width="2"/>`});
     const lp=pts[NW];const bx=Math.min(x(NW)-26,W2-R2-52);g+=`<rect x="${bx}" y="${Math.max(2,y(lp[1])-30)}" width="52" height="21" rx="4" fill="#24903A"/><text x="${bx+26}" y="${Math.max(2,y(lp[1])-30)+15}" font-size="12.5" font-weight="700" fill="#fff" text-anchor="middle">${Math.round(lp[1])}%</text>`;
     return `<div class="card"><h3>${t("PAM Documentation – Cumulative Progress")}<span class="aside">${DS?esc(DS)+" · ":""}${upd} / ${tot} ${t("updated")} · – – ${t("goal")} 100%</span></h3><svg viewBox="0 0 ${W2} ${H2}" width="100%" role="img" aria-label="${t("PAM Documentation – Cumulative Progress")}" style="direction:ltr">${g}</svg></div>`})();
-  return {n,cur,tg,diff,st,onTrack,sp,upd,tot,DS,cnt,k,cyc,chev,docd,ptab,dtype,dsec,cum,docCum};
+  return {n,cur,tg,diff,st,onTrack,sp,ns,upd,tot,DS,cnt,k,cyc,chev,docd,ptab,dtype,dsec,cum,docCum};
 }
 /* ---- section overviews (what the old dashboard showed, split by section) ---- */
 VIEWS["plan-overview"]=()=>{const P=dashParts(),k=P.k,n=P.n,sp=sprints(),c=C(),col=XC.plan;
@@ -437,7 +443,7 @@ VIEWS["plan-overview"]=()=>{const P=dashParts(),k=P.k,n=P.n,sp=sprints(),c=C(),c
   return `<div class="grid g4">${k("target",t("Overall Progress"),fmt(P.cur),`${P.diff>=-0.05?"▲":"▼"} ${Math.abs(P.diff).toFixed(1)} ${t("pts vs. target")} ${fmt(P.tg)}`,P.diff>=-0.05?"up":"down")}
    ${k("layers",t("Projects"),c.goals.length,`${P.onTrack} ${t("On Track")} | ${P.st.bad} ${t("Delayed")} | ${P.st.warn} ${t("At Risk")}`)}
    ${k("shield",t("Completed tasks"),P.cnt.done,`${P.cnt.prog} ${t("In progress")} | ${P.cnt.ns} ${t("Not started")}`)}
-   ${k("cal",t("Next Submission"),`<span style="font-size:24px">${esc(P.sp.deadline.replace(/ \d{4}$/,""))}</span>`,`${t("Sprint")} ${n} ${t("report")} · CEO ${esc(P.sp.ceo)}`)}</div>
+   ${k("cal",t("Next Submission"),`<span style="font-size:24px">${esc(P.ns.deadline.replace(/ \d{4}$/,""))}</span>`,`${t("Sprint")} ${P.ns.n} ${t("report")} · CEO ${esc(P.ns.ceo)}`)}</div>
    ${planCards(n)}
    <div class="grid g3e">${gz}${prj}${P.cyc}</div><div class="ov-full">${spr}</div><div class="grid g2e">${crv}${pb}</div><div class="ov-full">${P.chev}</div><div class="ov-full">${P.ptab}</div>`};
 function planCards(n){const c=C(),col=XC.plan,A=alerts().filter(a=>a.sec==="plan");
@@ -959,14 +965,16 @@ function exportCycleXlsx(){const c=C(),sp=sprints();const rows=cycleRows().map(r
   download(new Blob([XLSX.write(wb,{bookType:"xlsx",type:"array"})],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),`12 Weeks Plan ${c.name} summary.xlsx`)}
 function registerPaper(){const rows=docList().map((d,i)=>`<tr><td class="c">${i+1}</td><td>${esc(d.focal)}</td><td>${esc(d.section)}</td><td class="c">${esc(d.division)}</td><td>${esc(d.sub)}</td><td>${esc(d.type)}</td><td>${esc(d.title)}</td><td>${esc(d.number)}</td><td class="c" style="${d.status==="Updated"?"background:#D9F2DE;color:#1E6B2F":""}">${esc(d.status)}</td><td>${esc(d.comment||"")}</td></tr>`).join("");
   return `<div class="paper"><div class="t1">All Documents</div><table class="wt"><tr><th>#</th><th>Focal Point</th><th>Section</th><th>Division</th><th>Sub-Division</th><th>Document Type</th><th>Document Title</th><th>Document Number</th><th>Status</th><th>Comment</th></tr>${rows}</table></div>`}
+// field names as written in the imported form (older cycles say "Division", newer ones "Directorate")
+const formLabel=k=>(C().labels||{})[k]||{division:"Division",ceo:"Submission"}[k];
 function sprintPaper(n){
   const sp=sprints().find(s=>s.n===n),c=C();let body="";
   C().goals.forEach(g=>{const avg=goalAvg(g,n);g.tasks.forEach((tk,i)=>{const p=pv(n,tk.id);
     body+=`<tr>${i===0?`<td class="c g" rowspan="${g.tasks.length}">${g.no}</td><td class="g" rowspan="${g.tasks.length}">${esc(g.title)}</td>`:""}<td>${g.no}.${i+1}) ${esc(tk.title)}</td>${i===0?`<td class="c" rowspan="${g.tasks.length}">${esc(g.dep)}</td>`:""}<td class="c">${pctTxt(p.v)}</td>${i===0?`<td class="c g" rowspan="${g.tasks.length}">${avg==null?"-":(Math.round(avg*100)/100)+"%"}</td>`:""}<td>${esc(p.j||"")}</td></tr>`})});
   return `<div class="paper"><div class="t1">${esc(c.title)}<br>Sprints' Progress Reporting Form</div>
    <table class="wt"><tr><td colspan="7" class="hd">Sprint -${n} Execution Progress Report</td></tr>
-   <tr class="meta"><td colspan="3">Division: ${esc(c.division)}</td><td colspan="2">GM In Charge: ${esc(c.gm)}</td><td colspan="2">Focal Point: ${esc(c.focal)}</td></tr>
-   <tr class="meta"><td colspan="3">Sprint-${n} Period: ${esc(sp.period)}</td><td colspan="2">Submission Deadline: ${esc(sp.deadline)}</td><td colspan="2">Submission: ${esc(sp.ceo)}</td></tr>
+   <tr class="meta"><td colspan="3">${esc(formLabel("division"))}: ${esc(c.division)}</td><td colspan="2">GM In Charge: ${esc(c.gm)}</td><td colspan="2">Focal Point: ${esc(c.focal)}</td></tr>
+   <tr class="meta"><td colspan="3">Sprint-${n} Period: ${esc(sp.period)}</td><td colspan="2">Submission Deadline: ${esc(sp.deadline)}</td><td colspan="2">${esc(formLabel("ceo"))}: ${esc(sp.ceo)}</td></tr>
    <tr><th style="width:4%">No.</th><th style="width:21%">Goals</th><th>Tasks</th><th style="width:10%">Dependencies</th><th style="width:7%">Progress (%)</th><th style="width:7%">Average %</th><th style="width:17%">Justifications Of Delay (If Any)</th></tr>${body}</table></div>`;
 }
 function docsPaper(){
@@ -1015,8 +1023,8 @@ async function exportSprintDocx(n){
     if(/Weeks/i.test(tx)){const runs=kids(p,"r");runs.slice(1).forEach(r=>p.removeChild(r));const r0=runs[0];if(r0){kids(r0,"rPr").forEach(rp=>kids(rp,"vertAlign").forEach(v=>rp.removeChild(v)));Array.from(r0.childNodes).forEach(ch=>{if(ch.nodeType===1&&ch.localName!=="rPr")r0.removeChild(ch)});const tt=doc.createElementNS(WNS,"w:t");tt.setAttributeNS("http://www.w3.org/XML/1998/namespace","xml:space","preserve");tt.textContent=c.title+" Sprints’ Progress Reporting Form";r0.appendChild(tt)}}})}
   const tcs=r=>kids(r,"tc");
   setCellText(doc,tcs(rows[0])[tcs(rows[0]).length-1],`Sprint -${n} Execution Progress Report`);
-  const r1=tcs(rows[1]);setCellText(doc,r1[0],`Division:  ${c.division}`);setCellText(doc,r1[1],`GM In Charge: ${c.gm}`);setCellText(doc,r1[2],`Focal Point : ${c.focal}`);
-  const r2=tcs(rows[2]);setCellText(doc,r2[0],`Sprint-${n} Period: ${sp.period}`);setCellText(doc,r2[1],`Submission Deadline: ${sp.deadline}`);setCellText(doc,r2[2],`Submission: ${sp.ceo}`);
+  const r1=tcs(rows[1]);setCellText(doc,r1[0],`${formLabel("division")}:  ${c.division}`);setCellText(doc,r1[1],`GM In Charge: ${c.gm}`);setCellText(doc,r1[2],`Focal Point : ${c.focal}`);
+  const r2=tcs(rows[2]);setCellText(doc,r2[0],`Sprint-${n} Period: ${sp.period}`);setCellText(doc,r2[1],`Submission Deadline: ${sp.deadline}`);setCellText(doc,r2[2],`${formLabel("ceo")}: ${sp.ceo}`);
   // prototype rows: first task row (restart) and second (continue)
   const protoStart=rows[4],protoCont=rows[5];
   rows.slice(4).forEach(r=>tbl.removeChild(r));
@@ -1043,8 +1051,15 @@ function parseDates(str,fy){const out=[];const re=/(\d{1,2})\s*(?:st|nd|rd|th)?\
 const ORD=n=>n+(n%10===1&&n!==11?"st":n%10===2&&n!==12?"nd":n%10===3&&n!==13?"rd":"th");
 const DAYN=["Sun","Mon","Tues","Wed","Thurs","Fri","Sat"],MONN=["January","February","March","April","May","June","July","August","September","October","November","December"];
 const longD=iso=>{const d=new Date(iso+"T00:00:00");return `${DAYN[d.getDay()]} ${ORD(d.getDate())} ${MONN[d.getMonth()]} ${d.getFullYear()}`};
-function makeSprints(start,count){return Array.from({length:count||6},(_,i)=>{const st=addDays(start,14*i),en=addDays(st,11),due=addDays(st,14),ceo=addDays(st,18);
+// step = days from one sprint start to the next (14 = two weeks, 21 = three weeks)
+function makeSprints(start,count,step){step=step||14;return Array.from({length:count||6},(_,i)=>{const st=addDays(start,step*i),en=addDays(st,step-3),due=addDays(st,step),ceo=addDays(st,step+4);
   return {n:i+1,period:`${longD(st)} – ${longD(en)}`,deadline:longD(due),ceo:longD(ceo),start:st,end:en,due,auto:true}})}
+// how many sprints the cycle has and how long each one is, from the dates in the file
+function sprintShape(meta,ns){const M=meta.sprints,days=(a,b)=>Math.round((new Date(b+"T00:00:00")-new Date(a+"T00:00:00"))/864e5);let step=0;
+  for(const n of ns){const a=M[n],b=M[n+1];step=a.start?(b&&b.start?days(a.start,b.start):a.due?days(a.start,a.due):0):0;step=Math.round(step/7)*7;if(step>=7&&step<=42)break;step=0}
+  step=step||14;const first=M[ns[0]].start,start=meta.start||(first?addDays(first,-step*(ns[0]-1)):null),max=ns[ns.length-1];
+  return {step,start,count:Math.max(max,start&&meta.end&&meta.end>start?Math.round(days(start,meta.end)/step):6)}}
+const cleanTitle=x=>String(x||"").replace(/\s*(?:Sprints?[’'`]?)?\s*Progress Reporting Form\s*$/i,"").replace(/\s+/g," ").replace(/^The(?=\d)/i,"The ").replace(/(\d)(st|nd|rd|th)(?=[A-Za-z])/g,"$1$2 ").replace(/\s*–\s*/g," – ").trim();
 const norm=x=>String(x||"").toLowerCase().replace(/[^a-z0-9\u0600-\u06ff%]+/g,"");
 const stripNo=x=>String(x||"").replace(/^\s*\d+\s*[.\-]\s*\d+\s*[)\].:\-]?\s*/,"").trim();
 async function readDocx(file){
@@ -1060,28 +1075,55 @@ function parsePct(s){s=(s||"").trim();if(/^[-–—]$/.test(s)||/^n\/?a$/i.test(
 function parsePlanDocx({paras,tables},fileName){
   const titleP=paras.find(p=>/Weeks/i.test(p)&&/Cycle/i.test(p))||paras.find(p=>/Cycle/i.test(p))||"";
   const cm=(titleP.match(/Cycle\s*[-–]?\s*(\d+)/i)||fileName.match(/Cycle\s*[-_ ]?\s*(\d+)/i)||[])[1];
-  const title=titleP.replace(/\s*Sprints?[’'`]?\s*Progress Reporting Form\s*$/i,"").replace(/\s+/g," ").replace(/(\d)(st|nd|rd|th)(?=[A-Za-z])/g,"$1$2 ").replace(/\s*–\s*/g," – ").trim();
+  const title=cleanTitle(titleP);
   const range=parseDates((titleP.match(/From\s+(.*)$/i)||[])[1]||"");
-  const meta={no:cm?+cm:null,title,start:range[0]||null,end:range[1]||null,division:"",gm:"",focal:"",sprints:{}};
-  const found={},struct={};
+  const meta={no:cm?+cm:null,title,start:range[0]||null,end:range[1]||null,division:"",gm:"",focal:"",labels:{},sprints:{}};
+  const found={},struct={},ceoLabels=[];
   tables.forEach(rows=>{const head=rows.slice(0,3).map(r=>r.map(c=>c.text).join(" | ")).join(" | ");const m=head.match(/Sprint\s*-?\s*(\d+)\s*Execution/i);if(!m)return;const n=+m[1];
     const cells=rows.slice(1,3).flat().map(c=>c.text);
     const after=(re)=>{for(const c of cells){const mm=c.match(re);if(mm)return mm[1].trim()}return ""};
-    meta.division=meta.division||after(/Division\s*:\s*(.*)$/i);meta.gm=meta.gm||after(/GM\s*In\s*Charge\s*:\s*(.*)$/i);meta.focal=meta.focal||after(/Focal\s*Point\s*:\s*(.*)$/i);
-    const period=after(/Period\s*:\s*(.*)$/i),deadline=after(/Deadline\s*:\s*(.*)$/i),ceo=after(/Submission(?:\s*To\s*CEO)?\s*:?\s*((?!Deadline).*)$/i);
+    meta.division=meta.division||after(/(?:Division|Directorate)\s*:\s*(.*)$/i);meta.gm=meta.gm||after(/GM\s*In\s*Charge\s*:\s*(.*)$/i);meta.focal=meta.focal||after(/Focal\s*Point\s*:\s*(.*)$/i);
+    if(cells.some(c=>/^\s*Directorate\s*:/i.test(c)))meta.labels.division="Directorate";
+    const period=after(/Period\s*:\s*(.*)$/i),deadline=after(/Deadline\s*:\s*(.*)$/i),ceo=after(/^\s*Submission(?!\s*Deadline)(?:\s*To\s*CEO)?\s*:?\s*(.*)$/i);
+    ceoLabels.push(cells.some(c=>/^\s*Submission\s*To\s*CEO/i.test(c)));
     const fy=meta.start?+meta.start.slice(0,4):undefined;const pd=parseDates(period,fy),dd=parseDates(deadline,fy);
-    meta.sprints[n]={period,deadline,ceo:ceo.replace(/^Deadline.*$/i,""),start:pd[0]||null,end:pd[1]||null,due:dd[0]||null};
+    meta.sprints[n]={period,deadline,ceo,start:pd[0]||null,end:pd[1]||null,due:dd[0]||null};
     const data={};const goals=[];let g=null,k=0;
     rows.forEach(r=>{if(r.length<7)return;const no=r[0].text;
-      if(/^\d+$/.test(no)&&!r[0].cont){g={no:+no,title:r[1].text,dep:r[3].text||"Internal",tasks:[]};goals.push(g);k=0}
+      if(/^\d+$/.test(no)&&!r[0].cont){g={no:+no,title:r[1].text,dep:r[3].text,tasks:[]};goals.push(g);k=0}
       else if(!(r[0].cont&&g))return;
-      k++;const task=stripNo(r[2].text);g.tasks.push(task);
-      data[`${g.no}.${k}`]={goal:g.no,k,task,v:parsePct(r[4].text),j:r[6].text}});
-    found[n]=data;struct[n]=goals});
+      k++;const task=stripNo(r[2].text);g.tasks.push(task);g.dep=g.dep||r[3].text;
+      data[`${g.no}.${k}`]={goal:g.no,k,task,v:parsePct(r[4].text),j:r[6].text,blank:!/\d/.test(r[4].text)&&!r[6].text}});
+    goals.forEach(x=>{x.dep=x.dep||"Internal"});found[n]=data;struct[n]=goals});
   const ns=Object.keys(found).map(Number).sort((a,b)=>a-b);
   if(!ns.length)throw new Error(t("No sprint tables were found in this Word file."));
-  if(!meta.start){const s1=meta.sprints[ns[0]];if(s1&&s1.start)meta.start=addDays(s1.start,-14*(ns[0]-1))}
-  return {meta,found,goals:struct[ns[ns.length-1]],sprints:ns};
+  // a table with no percentage and no justification is a sprint that has not been reported yet
+  const filled=ns.filter(n=>Object.values(found[n]).some(r=>!r.blank));
+  if(ceoLabels.every(Boolean))meta.labels.ceo="Submission To CEO";
+  const shape=sprintShape(meta,ns);meta.start=shape.start;
+  return {meta,found,goals:struct[ns[ns.length-1]],sprints:filled,pending:ns.filter(n=>!filled.includes(n)),shape};
+}
+const noProgress=p=>!p||!Object.values(p).some(x=>x&&(x.v||String(x.j||"").trim()));
+// Cycle details and sprint calendar from the file. Only values the app generated or copied from another cycle are replaced; edits made in Settings stay.
+function syncCycle(cyc,I){const M=I.meta,sh=I.shape,auto=cyc.sprints.filter(s=>s.auto),others=S.cycles.filter(c=>c.no!==cyc.no);
+  const old=makeSprints(cyc.start,Math.max(1,...cyc.sprints.map(s=>s.n))),asMade=(s,k)=>s[k]===old[s.n-1][k];
+  const gen=cyc.sprints.filter(s=>s.auto&&asMade(s,"start")&&asMade(s,"ceo")),genCeo=cyc.sprints.filter(s=>asMade(s,"ceo")).map(s=>s.n);
+  if(auto.length){
+    ["division","gm","focal"].forEach(k=>{if(M[k]&&others.some(c=>c[k]===cyc[k]))cyc[k]=M[k]});
+    if(sh.start){if(auto.length===cyc.sprints.length&&M.start){cyc.start=M.start;if(M.end)cyc.end=M.end;if(M.title)cyc.title=M.title}
+      const plan=makeSprints(sh.start,sh.count,sh.step);
+      cyc.sprints=cyc.sprints.filter(s=>s.n<=sh.count||!s.auto||!noProgress(cyc.progress[s.n])).map(s=>gen.includes(s)&&plan[s.n-1]?plan[s.n-1]:s)}}
+  const max=Math.max(...Object.keys(M.sprints).map(Number));
+  if(sh.start)makeSprints(sh.start,max,sh.step).forEach(s=>{if(!cyc.sprints.some(x=>x.n===s.n))cyc.sprints.push(s)});
+  cyc.sprints.sort((a,b)=>a.n-b.n);
+  Object.entries(M.sprints).forEach(([n,m])=>{const sp=cyc.sprints.find(x=>x.n===+n);if(!sp)return;
+    if(m.ceo&&sh.step!==14&&sp.period===m.period&&genCeo.includes(+n))sp.ceo=m.ceo; // date made for a 2-week sprint
+    if(!sp.auto)return;
+    if(m.period)sp.period=m.period;if(m.deadline)sp.deadline=m.deadline;if(m.ceo)sp.ceo=m.ceo;if(m.start)sp.start=m.start;if(m.end)sp.end=m.end;if(m.due)sp.due=m.due;if(m.start&&m.due)delete sp.auto});
+  if(!cyc.labels&&Object.keys(M.labels).length)cyc.labels=M.labels;
+  if(M.title&&cyc.title!==M.title&&cleanTitle(cyc.title)===M.title)cyc.title=M.title;
+  // sprints that are blank in the file and hold only zeros here have no data
+  I.pending.forEach(n=>{if(cyc.progress[n]&&noProgress(cyc.progress[n]))delete cyc.progress[n]});
 }
 // what the import will change in the target cycle
 function planPreview(){const I=UI.imp,cyc=S.cycles.find(c=>c.no===I.cycleNo);
@@ -1093,14 +1135,13 @@ function planPreview(){const I=UI.imp,cyc=S.cycles.find(c=>c.no===I.cycleNo);
     const cur=tk&&cyc.progress[n]&&cyc.progress[n][tk.id]||{v:tk?0:undefined,j:""};
     const rv=x=>x==null?null:Math.round(x*100)/100;const vChg=!tk||rv(cur.v)!==rv(r.v),jChg=norm(cur.j)!==norm(r.j);
     if(vChg||jChg)out.push({key:`${r.goal}.${r.k}`,r,cur:tk?cur:null,vChg,jChg})});per[n]=out});
-  return {cyc,struct,per};
+  let details=false;if(cyc){const c2=clone(cyc);syncCycle(c2,I);details=JSON.stringify(c2)!==JSON.stringify(cyc)}
+  return {cyc,struct,per,details};
 }
 function applyPlanImport(){const I=UI.imp;let cyc=S.cycles.find(c=>c.no===I.cycleNo);const M=I.meta;let created=false;
   if(!cyc){const start=M.start||today();cyc={id:"c"+I.cycleNo+"_"+Date.now().toString(36),no:I.cycleNo,name:"Cycle "+I.cycleNo,title:M.title||`The 12 Weeks-Year Plan – Cycle-${I.cycleNo}`,start,end:M.end||addDays(start,88),
-      division:M.division||C().division||"",gm:M.gm||C().gm||"",focal:M.focal||C().focal||"",sprints:makeSprints(start,Math.max(6,...I.sprints)),goals:[],progress:{}};S.cycles.push(cyc);created=true}
-  // sprint details from the file fill sprints that were generated automatically
-  Object.entries(M.sprints).forEach(([n,m])=>{const sp=cyc.sprints.find(x=>x.n===+n);if(!sp||!sp.auto)return;
-    if(m.period)sp.period=m.period;if(m.deadline)sp.deadline=m.deadline;if(m.ceo)sp.ceo=m.ceo;if(m.start)sp.start=m.start;if(m.end)sp.end=m.end;if(m.due)sp.due=m.due;if(m.start&&m.due)delete sp.auto});
+      division:M.division||C().division||"",gm:M.gm||C().gm||"",focal:M.focal||C().focal||"",sprints:makeSprints(start,I.shape.count,I.shape.step),goals:[],progress:{}};S.cycles.push(cyc);created=true}
+  syncCycle(cyc,I);
   // structure: add new goals/tasks, update titles
   I.goals.forEach(fg=>{let g=cyc.goals.find(x=>x.no===fg.no);
     if(!g){g={id:cyc.id+"g"+fg.no,no:fg.no,title:fg.title,dep:fg.dep||"Internal",tasks:[]};cyc.goals.push(g)}
@@ -1109,8 +1150,8 @@ function applyPlanImport(){const I=UI.imp;let cyc=S.cycles.find(c=>c.no===I.cycl
   cyc.goals.sort((a,b)=>a.no-b.no);
   let c=0;I.sprints.forEach(n=>{cyc.progress[n]=cyc.progress[n]||{};Object.values(I.found[n]).forEach(r=>{if(I.skip[n+"|"+r.goal+"."+r.k])return;const g=cyc.goals.find(x=>x.no===r.goal),tk=g&&g.tasks[r.k-1];if(!tk)return;
     const cur=cyc.progress[n][tk.id]||{};if(cur.v!==r.v||norm(cur.j)!==norm(r.j)){cyc.progress[n][tk.id]={v:r.v,j:r.j||""};c++}})});
-  log(`${t("Imported")} ${I.file}: ${cyc.name}, ${t("Sprint")} ${I.sprints.join(", ")} (${c} ${t("changes")})${created?" · "+t("new cycle created"):""}`,"ok");
-  viewCycle(cyc.id);UI.sprint=I.sprints[I.sprints.length-1];toast(`${c} ${t("changes saved")}`);
+  log(`${t("Imported")} ${I.file}: ${cyc.name}, ${I.sprints.length?`${t("Sprint")} ${I.sprints.join(", ")}`:t("No data yet")} (${c} ${t("changes")})${created?" · "+t("new cycle created"):""}`,"ok");
+  viewCycle(cyc.id);if(I.sprints.length)UI.sprint=I.sprints[I.sprints.length-1];toast(`${c} ${t("changes saved")}`);
 }
 async function importFile(file){
   const name=file.name.toLowerCase(),M=UI.impMode||"plan";
@@ -1119,7 +1160,7 @@ async function importFile(file){
   if(name.endsWith(".docx")){
     const P=parsePlanDocx(await readDocx(file),file.name);
     const no=P.meta.no||C().no;
-    UI.imp=Object.assign({kind:"plan",file:file.name,cycleNo:no,detected:!!P.meta.no,skip:{}},P,{sel:P.sprints[P.sprints.length-1]});
+    UI.imp=Object.assign({kind:"plan",file:file.name,cycleNo:no,detected:!!P.meta.no,skip:{}},P,{sel:P.sprints.length?P.sprints[P.sprints.length-1]:null});
   }else if(/\.(xlsx|xls|csv)$/.test(name)){
     const wb=XLSX.read(await file.arrayBuffer(),{type:"array"});
     const sh=wb.Sheets["All Documents"]||wb.Sheets[wb.SheetNames[0]];const rows=XLSX.utils.sheet_to_json(sh,{defval:""});
@@ -1152,10 +1193,10 @@ VIEWS.import=()=>{
       :(structN?`<div class="note" style="margin:12px 14px 0">${t("Projects and tasks will be updated from the file:")} ${st.newGoals.length?`<b>${st.newGoals.length}</b> ${t("new projects")} · `:""}${st.newTasks.length?`<b>${st.newTasks.length}</b> ${t("new tasks")} · `:""}${st.renamed.length?`<b>${st.renamed.length}</b> ${t("titles changed")}`:""}</div>`:"");
     right=`<div class="card" style="padding:0"><div class="toolbar" style="padding:12px 14px;border-bottom:1px solid var(--line)"><b>${t("Review changes")}</b>
       <label class="filt"><span>${t("Cycle")}</span><select id="impCy">${cycOpts.map(no=>`<option value="${no}" ${no===I.cycleNo?"selected":""}>Cycle ${no}${S.cycles.some(c=>c.no===no)?"":" ("+t("new")+")"}</option>`).join("")}<option value="new">+ ${t("Other cycle no.")}</option></select></label>
-      <span class="sp"></span><button class="btn" id="impCancel">${t("Cancel")}</button><button class="btn pri" id="impApply" ${total||structN||!P.cyc?"":"disabled"}>${t("Save")} ${total} ${t("changes")} · ${t("Sprint")} ${I.sprints[0]}${I.sprints.length>1?"–"+I.sprints[I.sprints.length-1]:""}</button></div>
-      ${!I.detected?`<div class="note warn" style="margin:12px 14px 0">${t("The cycle number was not found in the file title. Check the cycle above before saving.")}</div>`:""}${structBox}
-      <div class="found sps" style="padding:12px 14px">${I.sprints.map(x=>`<button class="${x===n?"on":""}" data-isp="${x}" style="text-align:start"><b>${t("Sprint")} ${x}</b><small>${(P.per[x]||[]).length} ${t("changes")}</small></button>`).join("")}</div>
-      <div style="padding:0 14px 8px;font-size:12.5px;color:var(--mut)">${t("The file is cumulative: every sprint table in it is saved at once. Pick a sprint to see its changes.")}</div>
+      <span class="sp"></span><button class="btn" id="impCancel">${t("Cancel")}</button><button class="btn pri" id="impApply" ${total||structN||P.details||!P.cyc?"":"disabled"}>${t("Save")} ${total} ${t("changes")}${I.sprints.length?` · ${t("Sprint")} ${I.sprints[0]}${I.sprints.length>1?"–"+I.sprints[I.sprints.length-1]:""}`:""}</button></div>
+      ${!I.detected?`<div class="note warn" style="margin:12px 14px 0">${t("The cycle number was not found in the file title. Check the cycle above before saving.")}</div>`:""}${structBox}${P.details?`<div class="note" style="margin:12px 14px 0">${t("Sprint dates and cycle details will be updated from the file.")}</div>`:""}
+      <div class="found sps" style="padding:12px 14px">${I.sprints.map(x=>`<button class="${x===n?"on":""}" data-isp="${x}" style="text-align:start"><b>${t("Sprint")} ${x}</b><small>${(P.per[x]||[]).length} ${t("changes")}</small></button>`).join("")}${I.pending.map(x=>`<button disabled style="text-align:start;opacity:.6;cursor:default"><b>${t("Sprint")} ${x}</b><small>${t("Blank in the file")}</small></button>`).join("")}</div>
+      <div style="padding:0 14px 8px;font-size:12.5px;color:var(--mut)">${t("The file is cumulative: every sprint table with progress in it is saved at once, and blank ones are left empty. Pick a sprint to see its changes.")}</div>
       <div class="tablewrap" style="max-height:520px;overflow:auto"><table class="t"><thead><tr><th></th><th>${t("Task")}</th><th></th><th>${t("Progress")}</th><th>${t("Justification")}</th></tr></thead><tbody>${rows||`<tr><td colspan="5" class="empty">${t("No differences. This sprint already matches the file.")}</td></tr>`}</tbody></table></div></div>`;
   }else if(I&&I.kind==="docs"){
     const sel=I.changes.filter((c,i)=>!I.skip[i]).length;
